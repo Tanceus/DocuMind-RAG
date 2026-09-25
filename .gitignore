@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.env
+frontend/.env
+frontend/node_modules/
+frontend/dist/
+*.db
+.cache/
+htmlcov/
+.coverage
+*.pyc
+.DS_Store
+Thumbs.db
