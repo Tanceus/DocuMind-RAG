@@ -1,0 +1,39 @@
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    app_name: str = "DocuMind"
+    database_url: str = "postgresql+psycopg://documind:documind@localhost:5432/documind"
+    redis_url: str = "redis://localhost:6379/0"
+    jwt_secret: str = "dev-only-change-me-32-characters"
+    jwt_algorithm: str = "HS256"
+    jwt_expire_minutes: int = 60 * 24
+
+    embedding_backend: str = "sentence_transformers"
+    embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    embedding_dim: int = 384
+
+    chunk_size: int = 500
+    chunk_overlap: int = 80
+    top_k: int = 4
+    max_upload_bytes: int = 5 * 1024 * 1024
+    max_query_chars: int = 2000
+    max_chunks_per_document: int = 400
+
+    llm_provider: str = "extractive"
+    llm_api_base: str = "https://api.openai.com/v1"
+    llm_api_key: str = ""
+    llm_model: str = "gpt-4o-mini"
+    cache_ttl_seconds: int = 600
+
+    testing: bool = False
+    init_db_on_startup: bool = True
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

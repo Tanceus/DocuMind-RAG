@@ -1,0 +1,68 @@
+[
+  {
+    "id": "refund-window",
+    "question": "What is the refund window?",
+    "expected_substring": "30 days",
+    "answer_keywords": ["30"],
+    "expect_abstain": false,
+    "strict": true
+  },
+  {
+    "id": "support-email",
+    "question": "How do I contact support?",
+    "expected_substring": "help@documind.example",
+    "answer_keywords": ["help@documind.example"],
+    "expect_abstain": false,
+    "strict": true
+  },
+  {
+    "id": "office",
+    "question": "Where is the company office located?",
+    "expected_substring": "Austin",
+    "answer_keywords": ["Austin"],
+    "expect_abstain": false,
+    "strict": true
+  },
+  {
+    "id": "paid-leave",
+    "question": "How many days of paid leave do full-time employees receive?",
+    "expected_substring": "15 days",
+    "answer_keywords": ["15"],
+    "expect_abstain": false,
+    "strict": true
+  },
+  {
+    "id": "per-diem",
+    "question": "What is the daily travel per diem?",
+    "expected_substring": "60 dollars",
+    "answer_keywords": ["60"],
+    "expect_abstain": false,
+    "strict": true
+  },
+  {
+    "id": "laptop-stipend",
+    "question": "What laptop stipend do employees receive?",
+    "expected_substring": "1200",
+    "answer_keywords": ["1200"],
+    "expect_abstain": false,
+    "strict": true
+  },
+  {
+    "id": "ceo-color",
+    "question": "What is the CEO's favorite color?",
+    "expected_substring": null,
+    "answer_keywords": [],
+    "expect_abstain": true,
+    "strict": true,
+    "notes": "The fact is absent. The system should abstain instead of guessing."
+  },
+  {
+    "id": "paraphrase-refund",
+    "question": "How long do customers have to send a product back for their money?",
+    "expected_substring": "30 days",
+    "answer_keywords": ["30"],
+    "expect_abstain": false,
+    "strict": false,
+    "notes": "Paraphrase with little lexical overlap. The hashing embedder misses it. sentence-transformers retrieves the refund section, and the extractive gate accepts it because the word back appears in both the question and the chunk."
+  }
+]

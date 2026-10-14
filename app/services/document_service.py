@@ -1,0 +1,103 @@
+import re
+from pathlib import Path
+
+from pypdf import PdfReader
+from pypdf.errors import PdfReadError
+
+from sqlalchemy.orm import Session
+
+from app.config import get_settings
+from app.models.tables import Chunk, Document
+from app.utils.chunking import chunk_text
+from app.utils.errors import DocuMindError
+
+ALLOWED_EXTENSIONS = {".pdf", ".txt"}
+
+
+def safe_filename(filename: str) -> str:
+    base = Path(filename or "").name.strip()
+    base = re.sub(r"[^A-Za-z0-9._ -]", "_", base).strip(" .")
+    if not base:
+        raise DocuMindError("invalid filename")
+    return base[:200]
+
+
+def validate_upload(filename: str, data: bytes, max_bytes: int) -> str:
+    if not data:
+        raise DocuMindError("file is empty")
+    if len(data) > max_bytes:
+        raise DocuMindError("file exceeds the maximum upload size", status_code=413)
+    safe_name = safe_filename(filename)
+    extension = Path(safe_name).suffix.lower()
+    if extension not in ALLOWED_EXTENSIONS or not Path(safe_name).stem.strip("."):
+        raise DocuMindError("only PDF and TXT files are supported")
+    if extension == ".txt" and b"\x00" in data:
+        raise DocuMindError("text file contains binary data")
+    return safe_name
+
+
+def extract_text(filename: str, data: bytes) -> str:
+    extension = Path(filename).suffix.lower()
+    if extension == ".txt":
+        text = _decode_text(data)
+    elif extension == ".pdf":
+        text = _extract_pdf(data)
+    else:
+        raise DocuMindError("only PDF and TXT files are supported")
+    if not text.strip():
+        raise DocuMindError("no text could be extracted from the document")
+    return text
+
+
+def ingest_document(db: Session, embedder, user_id: str, filename: str, data: bytes) -> Document:
+    safe_name, chunks = prepare_chunks(filename, data)
+    vectors = embedder.embed(chunks)
+    if len(vectors) != len(chunks):
+        raise DocuMindError("embedding pipeline returned an unexpected result", status_code=500)
+    document = Document(user_id=user_id, filename=safe_name, byte_size=len(data), chunk_count=len(chunks))
+    db.add(document)
+    db.flush()
+    for index, (content, vector) in enumerate(zip(chunks, vectors)):
+        db.add(
+            Chunk(
+                document_id=document.id,
+                user_id=user_id,
+                filename=safe_name,
+                chunk_index=index,
+                content=content,
+                embedding=vector,
+            )
+        )
+    db.commit()
+    db.refresh(document)
+    return document
+
+
+def prepare_chunks(filename: str, data: bytes) -> tuple[str, list[str]]:
+    settings = get_settings()
+    safe_name = validate_upload(filename, data, settings.max_upload_bytes)
+    text = extract_text(safe_name, data)
+    chunks = chunk_text(text, settings.chunk_size, settings.chunk_overlap)
+    if not chunks:
+        raise DocuMindError("no text could be extracted from the document")
+    if len(chunks) > settings.max_chunks_per_document:
+        raise DocuMindError("document is too long to index")
+    return safe_name, chunks
+
+
+def _decode_text(data: bytes) -> str:
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data.decode("latin-1")
+
+
+def _extract_pdf(data: bytes) -> str:
+    from io import BytesIO
+
+    try:
+        reader = PdfReader(BytesIO(data))
+        pages = [(page.extract_text() or "") for page in reader.pages]
+    except (PdfReadError, ValueError, TypeError) as exc:
+        raise DocuMindError("could not read the PDF") from exc
+    return "\n\n".join(pages)

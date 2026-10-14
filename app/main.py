@@ -1,0 +1,53 @@
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.responses import JSONResponse
+
+from app.config import get_settings
+from app.database import init_db_with_retry
+from app.routers import auth, chat, documents, health
+from app.services.cache_service import build_cache
+from app.services.embedding_service import build_embedder
+from app.services.llm_service import build_llm
+from app.services.rag_service import RagService
+from app.utils.errors import DocuMindError
+
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    settings = get_settings()
+    embedder = build_embedder(settings)
+    app.state.embedder = embedder
+    app.state.cache = build_cache(settings)
+    app.state.rag = RagService(embedder, build_llm(settings), app.state.cache, settings)
+    if settings.init_db_on_startup:
+        init_db_with_retry()
+    if settings.embedding_backend == "sentence_transformers":
+        embedder.warmup()
+    yield
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    app = FastAPI(title=settings.app_name, version="1.0.0", lifespan=lifespan)
+    app.add_exception_handler(DocuMindError, _handle_error)
+    app.include_router(health.router, tags=["health"])
+    app.include_router(auth.router, prefix="/auth", tags=["auth"])
+    app.include_router(documents.router, prefix="/documents", tags=["documents"])
+    app.include_router(chat.router, tags=["chat"])
+
+    @app.get("/")
+    def root():
+        return {"name": settings.app_name, "docs": "/docs"}
+
+    return app
+
+
+def _handle_error(_request, exc: DocuMindError):
+    return JSONResponse(status_code=exc.status_code, content={"detail": exc.message})
+
+
+app = create_app()
