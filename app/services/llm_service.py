@@ -98,10 +98,11 @@ class ExtractiveLLM:
 class OpenAICompatibleLLM:
     name = "openai"
 
-    def __init__(self, base_url: str, api_key: str, model: str, client: httpx.Client | None = None):
+    def __init__(self, base_url: str, api_key: str, model: str, max_tokens: int = 500, client: httpx.Client | None = None):
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self.model = model
+        self.max_tokens = max_tokens
         self.client = client or httpx.Client(timeout=60)
 
     def generate(self, question: str, hits: list[RetrievedChunk], history: list[dict]) -> str:
@@ -109,6 +110,7 @@ class OpenAICompatibleLLM:
         payload = {
             "model": self.model,
             "temperature": 0,
+            "max_tokens": self.max_tokens,
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
@@ -121,7 +123,10 @@ class OpenAICompatibleLLM:
                 json=payload,
             )
             response.raise_for_status()
-            return response.json()["choices"][0]["message"]["content"]
+            answer = response.json()["choices"][0]["message"]["content"]
+            if not isinstance(answer, str) or not answer.strip():
+                raise ValueError("the model returned an empty answer")
+            return answer
         except Exception as exc:
             logger.warning("language model request failed: %s", exc)
             raise DocuMindError("language model request failed", status_code=502) from exc
@@ -131,7 +136,9 @@ def build_llm(settings):
     if settings.llm_provider == "openai":
         if not settings.llm_api_key.strip():
             raise RuntimeError("LLM_PROVIDER=openai needs LLM_API_KEY. Set it, or use LLM_PROVIDER=extractive.")
-        return OpenAICompatibleLLM(settings.llm_api_base, settings.llm_api_key, settings.llm_model)
+        return OpenAICompatibleLLM(
+            settings.llm_api_base, settings.llm_api_key, settings.llm_model, settings.llm_max_tokens
+        )
     if settings.llm_provider != "extractive":
         raise RuntimeError(f"unknown LLM_PROVIDER: {settings.llm_provider!r}. Use extractive or openai.")
     return ExtractiveLLM()

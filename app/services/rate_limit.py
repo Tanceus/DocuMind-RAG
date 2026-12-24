@@ -77,6 +77,24 @@ def _check(request: Request, scope: str, key: str) -> None:
         raise LimitError("Too many requests. Try again later.", retry_after)
 
 
+DAY = 86400
+
+
+def _daily_chat_cap(request: Request, user: User = Depends(get_current_user)) -> None:
+    settings = get_settings()
+    limiter = request.app.state.limiter
+    # The user's own cap comes first, so a capped user cannot use up everyone's.
+    wait = limiter.hit("chat-day", f"user:{user.id}", settings.daily_chats_per_user, DAY)
+    if wait is not None:
+        raise LimitError("You have reached the daily chat limit. Try again tomorrow.", wait)
+    wait = limiter.hit("chat-day", "total", settings.daily_chats_total, DAY)
+    if wait is not None:
+        raise LimitError("This service has reached its daily chat limit. Try again tomorrow.", wait)
+
+
+daily_chat_cap = Depends(_daily_chat_cap)
+
+
 def _client_host(request: Request) -> str:
     # uvicorn replaces this with the forwarded address only for a trusted proxy.
     return client_key(request.client.host if request.client else "unknown")

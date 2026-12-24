@@ -3,10 +3,11 @@ import re
 from pathlib import Path
 
 from pypdf import PdfReader
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.models.tables import Chunk, Document
+from app.models.tables import Chunk, Document, User
 from app.utils.chunking import chunk_text
 from app.utils.errors import DocuMindError
 
@@ -53,10 +54,14 @@ def extract_text(filename: str, data: bytes) -> str:
 
 
 def ingest_document(db: Session, embedder, user_id: str, filename: str, data: bytes) -> Document:
+    _check_document_limit(db, user_id)
     safe_name, chunks = prepare_chunks(filename, data)
     vectors = embedder.embed(chunks)
     if len(vectors) != len(chunks):
         raise DocuMindError("embedding pipeline returned an unexpected result", status_code=500)
+    # Locking the user row makes parallel uploads wait here, so they cannot pass together.
+    db.execute(select(User.id).where(User.id == user_id).with_for_update())
+    _check_document_limit(db, user_id)
     document = Document(user_id=user_id, filename=safe_name, byte_size=len(data), chunk_count=len(chunks))
     db.add(document)
     db.flush()
@@ -74,6 +79,13 @@ def ingest_document(db: Session, embedder, user_id: str, filename: str, data: by
     db.commit()
     db.refresh(document)
     return document
+
+
+def _check_document_limit(db: Session, user_id: str) -> None:
+    limit = get_settings().max_documents_per_user
+    count = db.scalar(select(func.count()).select_from(Document).where(Document.user_id == user_id))
+    if count >= limit:
+        raise DocuMindError(f"document limit reached ({limit}). Delete a document first.", status_code=409)
 
 
 def prepare_chunks(filename: str, data: bytes) -> tuple[str, list[str]]:

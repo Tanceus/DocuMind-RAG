@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PUBLIC_JWT_SECRET = "dev-only-change-me-32-characters"
@@ -28,11 +29,13 @@ class Settings(BaseSettings):
     max_upload_bytes: int = 5 * 1024 * 1024
     max_query_chars: int = 2000
     max_chunks_per_document: int = 400
+    max_documents_per_user: int = 20
 
     llm_provider: str = "extractive"
     llm_api_base: str = "https://api.openai.com/v1"
     llm_api_key: str = ""
     llm_model: str = "gpt-4o-mini"
+    llm_max_tokens: int = Field(default=500, ge=1)
     cache_ttl_seconds: int = 600
 
     # Requests per window, written as "count/seconds". Register and login count by
@@ -42,6 +45,9 @@ class Settings(BaseSettings):
     rate_limit_upload: str = "10/3600"
     rate_limit_search: str = "30/60"
     rate_limit_chat: str = "15/60"
+    # Days are counted in UTC.
+    daily_chats_per_user: int = 50
+    daily_chats_total: int = 500
 
     testing: bool = False
     init_db_on_startup: bool = True
