@@ -1,0 +1,101 @@
+"""Checks that only a real PostgreSQL with pgvector can prove.
+
+Run with:
+    INTEGRATION_DATABASE_URL=postgresql+psycopg://... pytest -m integration
+
+Everything happens in a temporary schema that is dropped afterwards, so existing
+tables in the target database are never read or changed.
+"""
+
+import os
+import uuid
+
+import pytest
+from sqlalchemy import create_engine, func, select, text
+from sqlalchemy.orm import sessionmaker
+
+from app.database import Base
+from app.models.tables import Chunk, Document, User
+from app.services.document_service import ingest_document
+from app.services.embedding_service import HashingEmbedder
+from app.services.retrieval_service import rank_chunks, search
+from tests.pdf_util import build_simple_pdf
+
+pytestmark = pytest.mark.integration
+
+HANDBOOK = b"""The refund window is 30 days from the purchase date.
+
+The company office is located in Austin, Texas."""
+
+
+@pytest.fixture()
+def pg():
+    url = os.environ.get("INTEGRATION_DATABASE_URL")
+    if not url:
+        pytest.fail("set INTEGRATION_DATABASE_URL to run the integration tests")
+    schema = f"documind_test_{uuid.uuid4().hex[:12]}"
+    admin = create_engine(url)
+    with admin.begin() as connection:
+        connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+        connection.execute(text(f'CREATE SCHEMA "{schema}"'))
+    engine = create_engine(url, connect_args={"options": f"-csearch_path={schema},public"})
+    try:
+        Base.metadata.create_all(engine)
+        with sessionmaker(bind=engine, expire_on_commit=False)() as session:
+            yield session
+    finally:
+        engine.dispose()
+        with admin.begin() as connection:
+            connection.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
+        admin.dispose()
+
+
+@pytest.fixture()
+def embedder():
+    return HashingEmbedder(384)
+
+
+def _user(pg, email):
+    user = User(email=email, password_hash="x")
+    pg.add(user)
+    pg.commit()
+    return user
+
+
+def test_search_never_returns_another_users_chunks(pg, embedder):
+    ada, grace = _user(pg, "ada@example.com"), _user(pg, "grace@example.com")
+    ingest_document(pg, embedder, ada.id, "ada.txt", b"The refund window is 10 days.")
+    ingest_document(pg, embedder, grace.id, "grace.txt", b"The refund window is 30 days.")
+    hits = search(pg, ada.id, embedder.embed(["refund window 30 days"])[0], k=20)
+    assert [hit.filename for hit in hits] == ["ada.txt"]
+
+
+def test_pgvector_ranking_matches_the_python_ranking(pg, embedder):
+    ada = _user(pg, "ada@example.com")
+    for name, body in {
+        "refund.txt": b"The refund window is 30 days.",
+        "office.txt": b"The office is in Austin, Texas.",
+        "leave.txt": b"Employees receive 15 days of paid leave.",
+    }.items():
+        ingest_document(pg, embedder, ada.id, name, body)
+    query = embedder.embed(["How many days is the refund window?"])[0]
+    expected = rank_chunks(pg.scalars(select(Chunk)).all(), query, 3)
+    actual = search(pg, ada.id, query, k=3)
+    assert [hit.filename for hit in actual] == [chunk.filename for _, chunk in expected]
+    assert [hit.score for hit in actual] == pytest.approx([score for score, _ in expected], abs=1e-5)
+
+
+def test_pdf_text_with_nul_bytes_can_be_stored(pg, embedder):
+    ada = _user(pg, "ada@example.com")
+    payload = build_simple_pdf("Refund 30 days").replace(b"Refund 30", b"Refund\x0030")
+    document = ingest_document(pg, embedder, ada.id, "nul.pdf", payload)
+    assert document.chunk_count == 1
+
+
+def test_deleting_a_document_deletes_its_chunks(pg, embedder):
+    ada = _user(pg, "ada@example.com")
+    document = ingest_document(pg, embedder, ada.id, "handbook.txt", HANDBOOK)
+    assert pg.scalar(select(func.count()).select_from(Chunk)) == document.chunk_count
+    pg.execute(Document.__table__.delete().where(Document.id == document.id))
+    pg.commit()
+    assert pg.scalar(select(func.count()).select_from(Chunk)) == 0
