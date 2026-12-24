@@ -1,6 +1,9 @@
+import hashlib
+
 import pytest
 
 from app.services.auth_service import (
+    authenticate,
     create_access_token,
     decode_access_token,
     hash_password,
@@ -27,6 +30,28 @@ def test_duplicate_email(db):
     with pytest.raises(DocuMindError) as caught:
         register_user(db, "ada@example.com", "password123")
     assert caught.value.status_code == 409
+
+
+def test_failed_logins_cost_the_same_for_known_and_unknown_emails(db, monkeypatch):
+    register_user(db, "ada@example.com", "password123")
+    calls = []
+    real = hashlib.pbkdf2_hmac
+
+    def counted(*args):
+        calls.append(args[0])
+        return real(*args)
+
+    monkeypatch.setattr(hashlib, "pbkdf2_hmac", counted)
+
+    def cost(email):
+        calls.clear()
+        with pytest.raises(AuthError):
+            authenticate(db, email, "wrong-password")
+        return len(calls)
+
+    # Unknown first: a hash built lazily on that call would show up here.
+    assert cost("nobody@example.com") == 1
+    assert cost("ada@example.com") == 1
 
 
 def test_rejects_bad_token():

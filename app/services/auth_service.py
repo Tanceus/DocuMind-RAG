@@ -13,7 +13,8 @@ from app.models.tables import User
 from app.utils.errors import AuthError, DocuMindError
 
 _ITERATIONS = 100_000
-_DUMMY_HASH = None
+# Well-formed but unmatchable, so an unknown email costs one hash like a known one.
+_DUMMY_HASH = "0" * 32 + "$" + "0" * 64
 
 
 def hash_password(password: str) -> str:
@@ -31,13 +32,6 @@ def verify_password(password: str, stored: str) -> bool:
     return hmac.compare_digest(check, digest)
 
 
-def _dummy_hash() -> str:
-    global _DUMMY_HASH
-    if _DUMMY_HASH is None:
-        _DUMMY_HASH = hash_password("dummy-password")
-    return _DUMMY_HASH
-
-
 def register_user(db: Session, email: str, password: str) -> User:
     user = User(email=email, password_hash=hash_password(password))
     db.add(user)
@@ -52,8 +46,8 @@ def register_user(db: Session, email: str, password: str) -> User:
 
 def authenticate(db: Session, email: str, password: str) -> User:
     user = db.scalar(select(User).where(User.email == email))
-    if user is None or not verify_password(password, user.password_hash):
-        verify_password(password, _dummy_hash())
+    stored = user.password_hash if user else _DUMMY_HASH
+    if not verify_password(password, stored) or user is None:
         raise AuthError("invalid email or password")
     return user
 
