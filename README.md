@@ -1,10 +1,14 @@
 # DocuMind
 
-DocuMind is a small document question-answering service. You upload a PDF or TXT file, the app chunks and embeds it, and a question is answered from the retrieved chunks.
+Answers to questions about your own documents are only useful if you can check them. DocuMind lets you upload PDF and TXT files, ask a question, and see the passages the answer came from: filename, chunk number, similarity and excerpt. When nothing matches well enough, it is designed to say so instead of guessing.
 
-Day-to-day commands, troubleshooting, and a five-minute interview demo are in [RUNBOOK.md](RUNBOOK.md).
+It runs locally with Docker Compose and needs no API key by default.
 
-The pipeline is intentionally short so you can explain every step:
+![Chat answer with its sources](docs/screenshots/chat-sources.png)
+
+![Document list and conversation history](docs/screenshots/documents-sidebar.png)
+
+## Architecture
 
 ```mermaid
 flowchart TD
@@ -24,7 +28,7 @@ flowchart TD
     Answer --> UI
 ```
 
-## RAG pipeline
+### How a question is answered
 
 1. The user sends a question to `POST /chat`.
 2. The question is embedded with the same model used for documents.
@@ -35,7 +39,7 @@ flowchart TD
 
 Similarity shown in the API is cosine similarity: `1 - cosine_distance`.
 
-## Database schema
+### Database schema
 
 | Table | Purpose | Important columns |
 | --- | --- | --- |
@@ -47,7 +51,7 @@ Similarity shown in the API is cosine similarity: `1 - cosine_distance`.
 
 Retrieval filters on `chunks.user_id`, so one user cannot search another user's documents. On PostgreSQL the order is `embedding <=> query` (pgvector cosine distance). Unit tests use SQLite and a cosine function written in Python.
 
-## API
+### API
 
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
@@ -66,29 +70,40 @@ Retrieval filters on `chunks.user_id`, so one user cannot search another user's 
 
 Interactive docs: [http://localhost:8000/docs](http://localhost:8000/docs)
 
-## Setup
+### Security
 
-Python 3.11+ and Docker Desktop.
+- Uploads are limited to 5 MB, and only `.pdf` and `.txt` are accepted. Text files that contain null bytes are rejected.
+- Questions are limited to 2000 characters. Passwords are 8–128 characters and stored as PBKDF2-HMAC-SHA256 hashes.
+- Every document, search, and conversation is scoped to the JWT subject.
+- The system prompt is a constant. Retrieved text and chat history are inserted only into the user message, under headings that mark them as untrusted. Document text is never executed and never becomes the system message.
+- The extractive provider copies source text or abstains. It does not treat document text as instructions. A real LLM can still be manipulated; the prompt tells it to ignore instructions inside the context, which reduces that risk but does not remove it.
+- Redis caches the answer for a repeated first question from the same user and document set for 10 minutes. The cache is an optimization. If Redis is down, the first call can wait several seconds for DNS. After that, cache calls are skipped for 30 seconds at a time. `/health` returns 503 and reports the cache as down.
+
+The API refuses to start if `JWT_SECRET` is the public default or shorter than 32 bytes, unless `APP_ENV=development`. Compose defaults to development mode for local use. Before any shared deployment, set `APP_ENV=production` and a private `JWT_SECRET` in the shell that runs `docker compose up`.
+
+## Run
+
+You need Docker Desktop, and Node.js 20.19+ or 22.12+ for the UI. Troubleshooting is in [RUNBOOK.md](RUNBOOK.md).
+
+### API, database and cache
 
 ```bash
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-pytest
+docker compose up --build
 ```
 
-Unit tests use SQLite, an in-memory cache, and a deterministic hashing embedder. They do not download a model or start Docker.
+Services:
 
-The integration tests need a PostgreSQL with pgvector. They run in a temporary schema and drop it afterwards:
+- `api` — FastAPI on host port 8000 (set `API_PORT` if that port is already taken)
+- `db` — `pgvector/pgvector:pg16` on the Compose network
+- `redis` — Redis 7 on the Compose network
 
-```powershell
-docker run -d --name documind-itest -e POSTGRES_PASSWORD=documind -p 127.0.0.1:55439:5432 pgvector/pgvector:pg16
-$env:INTEGRATION_DATABASE_URL="postgresql+psycopg://postgres:documind@127.0.0.1:55439/postgres"
-pytest -m integration
-docker rm -f -v documind-itest
-```
+Postgres and Redis are not published on the host, so they do not clash with a local database or cache. The API reaches them as `db` and `redis`.
 
-## Frontend
+The image downloads `sentence-transformers/all-MiniLM-L6-v2` at build time (384-dimensional normalized embeddings).
+
+Copy `.env.example` to `.env` only when you run the API on the host. Compose sets the API environment itself and takes only `API_PORT`, `APP_ENV` and `JWT_SECRET` from your shell or a root `.env`. Postgres and Redis are not published on the host, so the localhost URLs in `.env.example` work only if you add port mappings yourself. The supported way to run the full stack is Docker Compose.
+
+### Web UI
 
 The chat UI is a React + Vite app in `frontend/`. It calls the existing API. In development, Vite proxies `/auth`, `/documents`, `/chat`, `/conversations`, `/health`, and `/search` to FastAPI, so the browser stays on one origin and the backend does not need CORS changes.
 
@@ -105,29 +120,9 @@ Open [http://127.0.0.1:5173](http://127.0.0.1:5173), register or sign in, upload
 
 `npm run build` writes a static bundle to `frontend/dist`.
 
-Screenshots from a live session against the API:
+### Use a chat model
 
-![Chat with source citations](docs/screenshots/chat-sources.png)
-
-![Document list and conversation history](docs/screenshots/documents-sidebar.png)
-
-## Docker
-
-```bash
-docker compose up --build
-```
-
-Services:
-
-- `api` — FastAPI on host port 8000 (set `API_PORT` if that port is already taken)
-- `db` — `pgvector/pgvector:pg16` on the Compose network
-- `redis` — Redis 7 on the Compose network
-
-Postgres and Redis are not published on the host, so they do not clash with a local database or cache. The API reaches them as `db` and `redis`.
-
-The image downloads `sentence-transformers/all-MiniLM-L6-v2` at build time (384-dimensional normalized embeddings). The default LLM provider is `extractive`, so the stack answers without an API key by quoting the best chunk when it contains most of the question's significant words or is similar enough to it.
-
-To use a real chat model, set these on the `api` service:
+The default `extractive` provider quotes the best chunk when it contains most of the question's significant words or is similar enough to it. To use a real chat model, set these on the `api` service in `docker-compose.yml`:
 
 ```
 LLM_PROVIDER=openai
@@ -138,9 +133,7 @@ LLM_MODEL=gpt-4o-mini
 
 `LLM_API_BASE` can point at any OpenAI-compatible `/chat/completions` endpoint.
 
-Copy `.env.example` to `.env` only when you run the API on the host. Compose sets the API environment itself and takes only `API_PORT`, `APP_ENV` and `JWT_SECRET` from your shell or a root `.env`. Postgres and Redis are not published on the host, so the localhost URLs in `.env.example` work only if you add port mappings yourself. The supported way to run the full stack is Docker Compose. See [RUNBOOK.md](RUNBOOK.md).
-
-## Example requests
+### Example requests
 
 These use Windows `cmd` syntax (`^` continues a line). In bash, replace `^` with `\`.
 
@@ -173,7 +166,7 @@ curl -X POST http://localhost:8000/chat ^
   -d "{\"question\":\"What is the refund window?\"}"
 ```
 
-## Example response
+The chat response looks like this (text shortened):
 
 ```json
 {
@@ -200,9 +193,31 @@ Asking the same question again in a new conversation returns `"cached": true`. A
 
 `The answer is not contained in the uploaded documents.`
 
-This is a heuristic. On the holdout questions below, the default answerer still quoted an unrelated passage for 3 of 8 questions the handbook does not answer.
+## Tests
 
-## Evaluation
+Python 3.11+ is needed. CI and the API image use 3.11.
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+pytest
+```
+
+The unit tests use SQLite, an in-memory cache, and a deterministic hashing embedder. They do not download a model or start Docker. There are no frontend tests; CI checks that the frontend builds.
+
+The integration tests need a PostgreSQL with pgvector. They run in a temporary schema and drop it afterwards:
+
+```powershell
+docker run -d --name documind-itest -e POSTGRES_PASSWORD=documind -p 127.0.0.1:55439:5432 pgvector/pgvector:pg16
+$env:INTEGRATION_DATABASE_URL="postgresql+psycopg://postgres:documind@127.0.0.1:55439/postgres"
+pytest -m integration
+docker rm -f -v documind-itest
+```
+
+[GitHub Actions](.github/workflows/ci.yml) runs the unit tests, integration tests, hashing evaluation, frontend build and `docker compose build` on every push and pull request.
+
+### Evaluation
 
 `eval/dataset.json` has questions about `samples/employee_handbook.txt`.
 
@@ -230,28 +245,29 @@ Run the semantic model inside the API container:
 docker compose exec api python -m eval.run_eval --backend sentence_transformers
 ```
 
-## Security
+## Trade-offs
 
-- Uploads are limited to 5 MB, and only `.pdf` and `.txt` are accepted. Text files that contain null bytes are rejected.
-- Questions are limited to 2000 characters. Passwords are 8–128 characters and stored as PBKDF2-HMAC-SHA256 hashes.
-- Every document, search, and conversation is scoped to the JWT subject.
-- The system prompt is a constant. Retrieved text and chat history are inserted only into the user message, under headings that mark them as untrusted. Document text is never executed and never becomes the system message.
-- The extractive provider copies source text or abstains. It does not treat document text as instructions. A real LLM can still be manipulated; the prompt tells it to ignore instructions inside the context, which reduces that risk but does not remove it.
-- Redis caches the answer for a repeated first question from the same user and document set for 10 minutes. The cache is an optimization. If Redis is down, the first call can wait several seconds for DNS. After that, cache calls are skipped for 30 seconds at a time. `/health` returns 503 and reports the cache as down.
-
-The API refuses to start if `JWT_SECRET` is the public default or shorter than 32 bytes, unless `APP_ENV=development`. Compose defaults to development mode for local use. Before any shared deployment, set `APP_ENV=production` and a private `JWT_SECRET` in the shell that runs `docker compose up`.
+- **Quoting instead of generating.** The default answerer needs no API key and cannot invent text, but it returns one passage and cannot combine several.
+- **Refusing more often.** A chunk is quoted only if it contains 75% of the question's significant words or has a similarity of at least 0.5. Compared with accepting any shared word, MiniLM refused 5 instead of 2 of the 8 unanswerable holdout questions, and answered 6 instead of 8 of the answerable ones.
+- **Exact vector search.** Results are exact and there is no index to tune, but each query compares against every chunk the user owns.
+- **Synchronous ingestion.** An upload is searchable as soon as the request returns, but a large file holds a worker while it is embedded.
+- **Cache as an optimization.** After a Redis failure the API skips the cache for 30 seconds, so answers stay available but repeated questions are recomputed.
+- **Hashing embedder in tests.** Tests are fast and repeatable, but they do not measure semantic quality. The MiniLM evaluation does, and it is run by hand.
 
 ## Limitations
 
-- The default answerer quotes one chunk. It does not summarize across several chunks or resolve follow-up questions. Follow-up context is included only when `LLM_PROVIDER=openai`.
-- Chunking is paragraph packing plus a sliding window. It is not a layout-aware PDF parser. Scanned PDFs have no text layer, so they produce no chunks.
-- Exact pgvector search is enough for a small corpus. There is no HNSW index.
-- Requests are synchronous. Embedding and the LLM call block a worker.
-- The API container runs as root. There is no rate limiting, email verification, or refresh token.
+- Abstention is a heuristic. With MiniLM, the default answerer still quoted an unrelated passage for 3 of 8 holdout questions the handbook does not answer.
+- The default answerer does not resolve follow-up questions. Chat history is sent only to a configured chat model, and retrieval always uses the latest question alone.
+- With a chat model, text inside a document can still influence the answer. The prompt reduces prompt injection but does not prevent it.
+- There is no layout-aware PDF parsing or OCR. Scanned PDFs have no text layer, so they are rejected.
+- File types are checked by extension, not by content.
+- Deleting a document removes its chunks, but excerpts already saved in chat history remain.
+- Passwords use PBKDF2-HMAC-SHA256 with 100,000 iterations, below the current OWASP recommendation of 600,000.
+- There is no rate limiting, email verification or refresh token, and the API container runs as root.
+- Direct Python dependencies are pinned, but transitive ones are not.
+- There is no migration tool. Tables are created at startup, and existing columns are not altered.
+- It is not deployed anywhere. Docker Compose is for local use.
 
-## Future improvements
+## License
 
-- Add an HNSW index when the chunk table grows.
-- Move ingestion to a background task so large uploads do not block the request.
-- Require a configured LLM for multi-chunk answers and follow-up questions.
-- Add file-type sniffing beyond the extension, and per-user rate limits in Redis.
+[MIT](LICENSE)
