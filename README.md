@@ -148,6 +148,10 @@ docker compose -f docker-compose.prod.yml --env-file .env.production up -d --bui
 
 Compose stops with an error if the domain, `APP_ENV`, `JWT_SECRET` or database password is missing. To try it on your own computer, set `SITE_ADDRESS=documind.localhost`. Caddy then uses its own certificate authority, so the browser shows a warning.
 
+Give the domain an IPv4 (`A`) record only. The Docker networks are IPv4, so IPv6 visitors would share one address and one rate limit.
+
+The API needs about 0.7 GB of memory at its peak. Its first start can take a few minutes on a slow disk.
+
 Accounts and documents are kept in the `pgdata` volume. There are no automatic backups, and registration is open to anyone who can reach the site.
 
 ### Example requests
