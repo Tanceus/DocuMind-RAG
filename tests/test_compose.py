@@ -44,6 +44,16 @@ def test_production_secrets_have_no_defaults():
         assert f"${{{name}}}" not in text
 
 
+@pytest.mark.parametrize("name", ["docker-compose.yml", PROD])
+def test_every_service_restarts_and_rotates_its_logs(name):
+    for service, config in _load(name)["services"].items():
+        assert config.get("restart") == "unless-stopped", service
+        assert config.get("logging") == {
+            "driver": "json-file",
+            "options": {"max-size": "10m", "max-file": "3"},
+        }, service
+
+
 def test_api_image_does_not_run_as_root():
     lines = (ROOT / "Dockerfile").read_text(encoding="utf-8").splitlines()
     users = [line.split()[1] for line in lines if line.startswith("USER ")]

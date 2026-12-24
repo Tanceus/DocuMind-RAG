@@ -3,8 +3,17 @@
 # Caddy is the only service with published ports.
 name: documind-prod
 
+x-service: &service
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
 services:
   caddy:
+    <<: *service
     image: caddy:2.10-alpine
     ports:
       - "80:80"
@@ -23,6 +32,7 @@ services:
       - web
 
   web:
+    <<: *service
     build: ./frontend
     environment:
       # Must match Caddy's address above. Only Caddy may name the client address.
@@ -37,6 +47,7 @@ services:
         condition: service_healthy
 
   api:
+    <<: *service
     build: .
     environment:
       APP_ENV: ${APP_ENV:?set APP_ENV=production}
@@ -71,6 +82,7 @@ services:
       start_period: 180s
 
   db:
+    <<: *service
     image: pgvector/pgvector:pg16
     environment:
       POSTGRES_USER: documind
@@ -87,6 +99,7 @@ services:
       retries: 20
 
   redis:
+    <<: *service
     image: redis:7-alpine
     # The append-only file keeps rate limits and daily caps across restarts.
     command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "volatile-lru"]
