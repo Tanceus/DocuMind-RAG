@@ -1,0 +1,48 @@
+server {
+    listen 8080;
+    root /usr/share/nginx/html;
+    server_tokens off;
+
+    # The API limits files to 5 MB. The extra room is for multipart headers.
+    client_max_body_size 6m;
+
+    # X-Forwarded-For is believed only when it comes from this proxy address.
+    set_real_ip_from ${TRUSTED_PROXY};
+    real_ip_header X-Forwarded-For;
+
+    # Look the API up again after it restarts with a new address.
+    resolver 127.0.0.11 valid=10s ipv6=off;
+
+    location ~ ^/(auth|documents|chat|conversations|search|health)(/|$) {
+        set $api ${API_UPSTREAM};
+        proxy_pass $api;
+        proxy_set_header Host $host;
+        # Replaced, not appended, so a client cannot add its own addresses.
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
+        # Embedding a large file or waiting for a language model can be slow.
+        proxy_read_timeout 180s;
+    }
+
+    # nginx answers these itself. JSON keeps the message readable in the UI.
+    error_page 413 @too_large;
+    location @too_large {
+        default_type application/json;
+        return 413 '{"detail":"file exceeds the maximum upload size"}';
+    }
+    error_page 502 504 @unavailable;
+    location @unavailable {
+        default_type application/json;
+        return 502 '{"detail":"the service is starting or unavailable, try again shortly"}';
+    }
+
+    location /assets/ {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        try_files $uri =404;
+    }
+
+    location / {
+        add_header Cache-Control "no-cache";
+        try_files $uri /index.html;
+    }
+}
