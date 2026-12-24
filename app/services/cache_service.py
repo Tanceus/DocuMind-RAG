@@ -27,24 +27,46 @@ class MemoryCache:
 
 
 class RedisCache:
-    def __init__(self, url: str):
+    """Redis cache that stops calling Redis for a while after a failure.
+
+    The socket timeouts do not cover DNS lookup, which can block for several
+    seconds per call when the Redis host is gone. After one failure, reads and
+    writes return at once until the cooldown ends or a health ping succeeds.
+    """
+
+    def __init__(self, url: str, cooldown_seconds: float = 30, clock=time.monotonic):
         import redis
 
+        self._cooldown_seconds = cooldown_seconds
+        self._clock = clock
+        self._retry_at = 0.0
         self.client = redis.Redis.from_url(
             url, decode_responses=True, socket_connect_timeout=2, socket_timeout=2
         )
 
     def ping(self) -> bool:
         try:
-            return bool(self.client.ping())
+            alive = bool(self.client.ping())
+            self._retry_at = 0.0
+            return alive
         except Exception:
+            self._pause()
             logger.warning("redis ping failed", exc_info=True)
             return False
 
+    def _pause(self) -> None:
+        self._retry_at = self._clock() + self._cooldown_seconds
+
+    def _paused(self) -> bool:
+        return self._clock() < self._retry_at
+
     def get_json(self, key: str):
+        if self._paused():
+            return None
         try:
             raw = self.client.get(key)
         except Exception:
+            self._pause()
             logger.warning("redis get failed", exc_info=True)
             return None
         if not raw:
@@ -52,9 +74,12 @@ class RedisCache:
         return json.loads(raw)
 
     def set_json(self, key: str, value, ttl: int) -> None:
+        if self._paused():
+            return
         try:
             self.client.setex(key, ttl, json.dumps(value))
         except Exception:
+            self._pause()
             logger.warning("redis set failed", exc_info=True)
 
 
