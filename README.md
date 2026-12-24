@@ -77,6 +77,9 @@ Interactive docs: [http://localhost:8000/docs](http://localhost:8000/docs)
 - Every document, search, and conversation is scoped to the JWT subject.
 - The system prompt is a constant. Retrieved text and chat history are inserted only into the user message, under headings that mark them as untrusted. Document text is never executed and never becomes the system message.
 - The extractive provider copies source text or abstains. It does not treat document text as instructions. A real LLM can still be manipulated; the prompt tells it to ignore instructions inside the context, which reduces that risk but does not remove it.
+- Register and login are rate limited by client address. Upload, search and chat are limited by user and by address. Counts are shared through Redis, with an in-memory count that keeps the limits working if Redis is down. Over the limit, the API returns 429 with `Retry-After`.
+- Each user can keep 20 documents and ask 50 questions a day. All users together can ask 500 questions a day. Chat model replies are limited to 500 tokens.
+- In the production stack, the client address comes from Caddy. Forwarded addresses sent by a client are ignored.
 - Redis caches the answer for a repeated first question from the same user and document set for 10 minutes. The cache is an optimization. If Redis is down, the first call can wait several seconds for DNS. After that, cache calls are skipped for 30 seconds at a time. `/health` returns 503 and reports the cache as down.
 
 The API refuses to start if `JWT_SECRET` is the public default or shorter than 32 bytes, unless `APP_ENV=development`. Compose defaults to development mode for local use. Before any shared deployment, set `APP_ENV=production` and a private `JWT_SECRET` in the shell that runs `docker compose up`.
@@ -132,6 +135,20 @@ LLM_MODEL=gpt-4o-mini
 ```
 
 `LLM_API_BASE` can point at any OpenAI-compatible `/chat/completions` endpoint. The API does not start if `LLM_PROVIDER=openai` is set without a key.
+
+### Deploy
+
+`docker-compose.prod.yml` runs the whole app, including the UI, on one server. Caddy is the only service with public ports and gets HTTPS certificates automatically. You need Docker, a domain that points at the server, and ports 80 and 443 open.
+
+```bash
+cp .env.production.example .env.production
+# Fill in SITE_ADDRESS, JWT_SECRET and POSTGRES_PASSWORD.
+docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+```
+
+Compose stops with an error if the domain, `APP_ENV`, `JWT_SECRET` or database password is missing. To try it on your own computer, set `SITE_ADDRESS=documind.localhost`. Caddy then uses its own certificate authority, so the browser shows a warning.
+
+Accounts and documents are kept in the `pgdata` volume. There are no automatic backups, and registration is open to anyone who can reach the site.
 
 ### Example requests
 
@@ -265,10 +282,12 @@ To evaluate the chat model set in `LLM_*`, add `--llm configured`. It prints how
 - File types are checked by extension, not by content.
 - Deleting a document removes its chunks, but excerpts already saved in chat history remain.
 - Passwords use PBKDF2-HMAC-SHA256 with 100,000 iterations, below the current OWASP recommendation of 600,000.
-- There is no rate limiting, email verification or refresh token.
+- There is no email verification or refresh token.
+- Rate limits use fixed windows, so a client can briefly send up to twice the limit around a window boundary.
+- Demo accounts and their data are not deleted automatically.
 - Direct Python dependencies are pinned, but transitive ones are not.
 - There is no migration tool. Tables are created at startup, and existing columns are not altered.
-- It is not deployed anywhere. Docker Compose is for local use.
+- It is not deployed anywhere. The production Compose file was tested only on a local hostname, not with a public domain.
 
 ## License
 

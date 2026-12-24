@@ -58,3 +58,13 @@ def test_api_image_does_not_run_as_root():
     lines = (ROOT / "Dockerfile").read_text(encoding="utf-8").splitlines()
     users = [line.split()[1] for line in lines if line.startswith("USER ")]
     assert users and users[-1] not in ("root", "0")
+
+
+def test_production_env_example_has_no_secret_values():
+    lines = (ROOT / ".env.production.example").read_text(encoding="utf-8").splitlines()
+    values = dict(line.split("=", 1) for line in lines if line and not line.startswith("#"))
+    assert set(REQUIRED) <= set(values)
+    # Left empty on purpose: Compose refuses to start until they are filled in.
+    assert [values[name] for name in ("JWT_SECRET", "POSTGRES_PASSWORD", "LLM_API_KEY")] == ["", "", ""]
+    text = (ROOT / PROD).read_text(encoding="utf-8")
+    assert [name for name in values if f"${{{name}:" not in text] == []
