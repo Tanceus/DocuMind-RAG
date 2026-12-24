@@ -11,12 +11,12 @@ Verified on this machine:
 | Tool | Version found |
 | --- | --- |
 | Python | 3.13.0 (`python --version`) |
-| Node.js | 20.12.2 (`node --version`) |
+| Node.js | 22.23.2 (`node --version`) |
 | npm | 10.5.2 (`npm --version`) |
 | Docker | 29.7.2 (`docker --version`) |
 | Docker Compose | v5.3.1 (`docker compose version`) |
 
-Docker Desktop must be running. The API image is Python 3.11. Vite 7 prints a warning on Node 20.12.2 and asks for Node 20.19+ or 22.12+. `npm run build` still succeeded on 20.12.2.
+Docker Desktop must be running. The API image is Python 3.11. Vite 7 needs Node 20.19+ or 22.12+.
 
 No API key is required. The default answerer is extractive: it quotes the best retrieved chunk. An OpenAI-compatible key is optional and only used if you set `LLM_PROVIDER=openai` and `LLM_API_KEY` on the API service.
 
@@ -109,7 +109,7 @@ From the repository root, with the virtualenv Python:
 .\.venv\Scripts\python.exe -m pytest tests/test_chunking.py -q
 ```
 
-Verified: the full suite passed **38** tests. `tests/test_chunking.py` passed **7** tests.
+Verified on 24 December 2026: 59 unit tests passed. Four more tests need PostgreSQL and run with `-m integration` (see README, Setup).
 
 There is no frontend test script, no coverage config, and no formatter or linter. Do not invent `npm test`, `pytest --cov`, `ruff`, or `black`.
 
@@ -119,7 +119,7 @@ Evaluation, from a running API container:
 docker compose exec api python -m eval.run_eval --backend hashing
 ```
 
-**Verified earlier the same day** inside the container: hashing scored 7/7 strict cases. The paraphrase case failed, which is expected for that embedder. `sentence_transformers` also scored 7/7 strict cases and passed the paraphrase. That semantic run was not repeated during this polish.
+**Verified on 24 December 2026** inside the container: both embedders scored 7/7 strict cases. Current dev and holdout results are in the README.
 
 ## 6. Development commands
 
@@ -169,11 +169,11 @@ Interactive docs: http://127.0.0.1:8095/docs
 
 **Database unavailable.** `docker compose ps` shows `db` unhealthy, or `/health` has `"database": false`. Then `docker compose logs --tail 50 db`. The API waits until `pg_isready` succeeds before it starts.
 
-**Redis unavailable.** `/health` has `"cache": false`. `docker compose logs --tail 50 redis`, then `docker compose restart redis` (verified). Chat still works if Redis is down; repeated answers are not cached, and health stays degraded.
+**Redis unavailable.** `/health` has `"cache": false`. `docker compose logs --tail 50 redis`, then `docker compose restart redis` (verified). Chat still works if Redis is down, but the first request can wait several seconds for DNS before the cache is paused. Repeated answers are not cached, and health stays degraded.
 
 **Frontend cannot reach the API.** Open `frontend/.env` and check `VITE_API_PROXY`. It must be the API origin, for example `http://127.0.0.1:8095`. Restart `npm run dev` after changing it. A working proxy returns the same JSON as `curl.exe http://127.0.0.1:8095/health` when you open `http://127.0.0.1:5173/health`.
 
-**Environment variable missing.** Compose does not read a root `.env`. Empty `LLM_API_KEY` with `LLM_PROVIDER=openai` makes the API log a warning and use the extractive answerer. The frontend only needs `VITE_API_PROXY`.
+**Environment variable missing.** Compose reads only `API_PORT`, `APP_ENV` and `JWT_SECRET` from your shell or a root `.env`. Empty `LLM_API_KEY` with `LLM_PROVIDER=openai` makes the API log a warning and use the extractive answerer. The frontend only needs `VITE_API_PROXY`.
 
 **Dependency install problems.** Backend: `.\.venv\Scripts\python.exe -m pip install -r requirements.txt`. The Docker image installs the CPU PyTorch wheel before `requirements.txt` so the build does not download CUDA Torch. Frontend: delete `frontend/node_modules` and run `npm install` again. **Unverified this session.**
 
@@ -197,7 +197,7 @@ docker compose down -v
 
 Deployment is not currently configured.
 
-There is no cloud target, CI workflow, or production host. Docker Compose is for local use. Compose defaults to `APP_ENV=development` with a public `JWT_SECRET`. Before any shared deployment, set `APP_ENV=production` and a private `JWT_SECRET`; the API will not start in production mode with the public value.
+GitHub Actions runs the tests and the frontend build (`.github/workflows/ci.yml`). There is no cloud target or production host. Docker Compose is for local use. Compose defaults to `APP_ENV=development` with a public `JWT_SECRET`. Before any shared deployment, set `APP_ENV=production` and a private `JWT_SECRET`; the API will not start in production mode with the public value.
 
 ## 11. Project structure
 
@@ -226,4 +226,4 @@ There is no cloud target, CI workflow, or production host. Docker Compose is for
 5. Open http://127.0.0.1:8095/docs and point at `POST /chat`.
 6. Open the architecture diagram at the top of `README.md`.
 7. In another terminal run `.\.venv\Scripts\python.exe -m pytest -q`.
-8. One design decision to explain: the system prompt is a fixed string. Retrieved document text is placed only in the user message, under a heading that marks it as untrusted data, so a PDF cannot become the model's instructions.
+8. One design decision to explain: the system prompt is a fixed string. Retrieved document text is placed only in the user message, under a heading that marks it as untrusted data, so document text never enters the system prompt. This lowers the risk of prompt injection but does not remove it: a real LLM can still be manipulated by text in its context.

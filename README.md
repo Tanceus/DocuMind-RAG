@@ -45,7 +45,7 @@ Similarity shown in the API is cosine similarity: `1 - cosine_distance`.
 | `conversations` | One chat thread | `user_id`, `title` |
 | `messages` | Questions and answers | `role`, `content`, `sources` JSON |
 
-Retrieval filters on `chunks.user_id`, so one user cannot search another user's documents. On PostgreSQL the order is `embedding <=> query` (pgvector cosine distance). Unit tests use SQLite and the same cosine function in Python.
+Retrieval filters on `chunks.user_id`, so one user cannot search another user's documents. On PostgreSQL the order is `embedding <=> query` (pgvector cosine distance). Unit tests use SQLite and a cosine function written in Python.
 
 ## API
 
@@ -78,6 +78,15 @@ pytest
 ```
 
 Unit tests use SQLite, an in-memory cache, and a deterministic hashing embedder. They do not download a model or start Docker.
+
+The integration tests need a PostgreSQL with pgvector. They run in a temporary schema and drop it afterwards:
+
+```powershell
+docker run -d --name documind-itest -e POSTGRES_PASSWORD=documind -p 127.0.0.1:55439:5432 pgvector/pgvector:pg16
+$env:INTEGRATION_DATABASE_URL="postgresql+psycopg://postgres:documind@127.0.0.1:55439/postgres"
+pytest -m integration
+docker rm -f -v documind-itest
+```
 
 ## Frontend
 
@@ -116,7 +125,7 @@ Services:
 
 Postgres and Redis are not published on the host, so they do not clash with a local database or cache. The API reaches them as `db` and `redis`.
 
-The image downloads `sentence-transformers/all-MiniLM-L6-v2` at build time (384-dimensional normalized embeddings). The default LLM provider is `extractive`, so the stack answers without an API key by quoting the best chunk when it shares words with the question.
+The image downloads `sentence-transformers/all-MiniLM-L6-v2` at build time (384-dimensional normalized embeddings). The default LLM provider is `extractive`, so the stack answers without an API key by quoting the best chunk when it contains most of the question's significant words or is similar enough to it.
 
 To use a real chat model, set these on the `api` service:
 
@@ -129,13 +138,15 @@ LLM_MODEL=gpt-4o-mini
 
 `LLM_API_BASE` can point at any OpenAI-compatible `/chat/completions` endpoint.
 
-Copy `.env.example` to `.env` only when you run the API on the host. Compose sets the API environment itself and does not read that file. Postgres and Redis are not published on the host, so the localhost URLs in `.env.example` work only if you add port mappings yourself. The supported way to run the full stack is Docker Compose. See [RUNBOOK.md](RUNBOOK.md).
+Copy `.env.example` to `.env` only when you run the API on the host. Compose sets the API environment itself and takes only `API_PORT`, `APP_ENV` and `JWT_SECRET` from your shell or a root `.env`. Postgres and Redis are not published on the host, so the localhost URLs in `.env.example` work only if you add port mappings yourself. The supported way to run the full stack is Docker Compose. See [RUNBOOK.md](RUNBOOK.md).
 
 ## Example requests
 
+These use Windows `cmd` syntax (`^` continues a line). In bash, replace `^` with `\`.
+
 Register and log in:
 
-```bash
+```bat
 curl -X POST http://localhost:8000/auth/register ^
   -H "Content-Type: application/json" ^
   -d "{\"email\":\"ada@example.com\",\"password\":\"password123\"}"
@@ -147,7 +158,7 @@ curl -X POST http://localhost:8000/auth/login ^
 
 Upload `samples/employee_handbook.txt`:
 
-```bash
+```bat
 curl -X POST http://localhost:8000/documents ^
   -H "Authorization: Bearer TOKEN" ^
   -F "file=@samples/employee_handbook.txt"
@@ -155,7 +166,7 @@ curl -X POST http://localhost:8000/documents ^
 
 Ask a question:
 
-```bash
+```bat
 curl -X POST http://localhost:8000/chat ^
   -H "Authorization: Bearer TOKEN" ^
   -H "Content-Type: application/json" ^
@@ -185,9 +196,11 @@ curl -X POST http://localhost:8000/chat ^
 }
 ```
 
-Asking the same question again in a new conversation returns `"cached": true`. A question the handbook does not answer, such as "What is the CEO's favorite color?", returns:
+Asking the same question again in a new conversation returns `"cached": true`. A question that does not match the documents well, such as "What is the CEO's favorite color?", returns:
 
 `The answer is not contained in the uploaded documents.`
+
+This is a heuristic. On the holdout questions below, the default answerer still quoted an unrelated passage for 3 of 8 questions the handbook does not answer.
 
 ## Evaluation
 
@@ -195,10 +208,21 @@ Asking the same question again in a new conversation returns `"cached": true`. A
 
 `python -m eval.run_eval --backend hashing` measures:
 
-- **Retrieval relevance** — does the expected phrase appear in the top-k chunks?
+- **Retrieval relevance** — does the expected phrase appear in the top-k chunks? It uses the API's default `top_k` of 4. Questions with no answer in the handbook have no retrieval score.
 - **Answer correctness** — does the answer contain the expected keyword, or the exact abstention sentence when the fact is missing?
 
-Strict cases must pass. One non-strict case paraphrases the refund policy. With the hashing embedder that case misses. With `sentence-transformers/all-MiniLM-L6-v2` it is retrieved, and the extractive answer is accepted because the word "back" appears in both the question and the refund chunk.
+It ranks chunks with the Python cosine function, not with pgvector. `tests/test_postgres.py` checks that both rankings agree.
+
+The abstention thresholds were chosen on the `dev` questions. The `holdout` questions were written before tuning and only used to measure the result:
+
+| Embedder | Split | Answerable, answered correctly | Unanswerable, refused |
+| --- | --- | --- | --- |
+| MiniLM | dev | 13 of 13 | 9 of 9 |
+| MiniLM | holdout | 6 of 8 | 5 of 8 |
+| Hashing | dev | 12 of 13 | 8 of 9 |
+| Hashing | holdout | 3 of 8 | 7 of 8 |
+
+These are small sets about one short document, so treat them as a regression check, not a benchmark. The seven `strict` cases must pass or the command exits with an error.
 
 Run the semantic model inside the API container:
 
@@ -211,9 +235,9 @@ docker compose exec api python -m eval.run_eval --backend sentence_transformers
 - Uploads are limited to 5 MB, and only `.pdf` and `.txt` are accepted. Text files that contain null bytes are rejected.
 - Questions are limited to 2000 characters. Passwords are 8–128 characters and stored as PBKDF2-HMAC-SHA256 hashes.
 - Every document, search, and conversation is scoped to the JWT subject.
-- The system prompt is a constant. Retrieved text and chat history are inserted only into the user message, under an explicit "untrusted data" label. Document text is never executed and never becomes the system message.
+- The system prompt is a constant. Retrieved text and chat history are inserted only into the user message, under headings that mark them as untrusted. Document text is never executed and never becomes the system message.
 - The extractive provider copies source text or abstains. It does not treat document text as instructions. A real LLM can still be manipulated; the prompt tells it to ignore instructions inside the context, which reduces that risk but does not remove it.
-- Redis caches the answer for a repeated first question from the same user and document set for 10 minutes. The cache is an optimization. If Redis is down, reads and writes are skipped and `/health` reports the cache as down.
+- Redis caches the answer for a repeated first question from the same user and document set for 10 minutes. The cache is an optimization. If Redis is down, the first call can wait several seconds for DNS. After that, cache calls are skipped for 30 seconds at a time. `/health` returns 503 and reports the cache as down.
 
 The API refuses to start if `JWT_SECRET` is the public default or shorter than 32 bytes, unless `APP_ENV=development`. Compose defaults to development mode for local use. Before any shared deployment, set `APP_ENV=production` and a private `JWT_SECRET` in the shell that runs `docker compose up`.
 

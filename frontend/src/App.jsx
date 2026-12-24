@@ -358,7 +358,7 @@ export default function App() {
           {messages.length === 0 ? (
             <div className="empty-chat">
               <h1>Ask your documents</h1>
-              <p>Answers stay tied to retrieved chunks. If the files do not contain the answer, DocuMind says so.</p>
+              <p>Answers stay tied to retrieved chunks. If nothing matches well, DocuMind says so. Check the sources.</p>
             </div>
           ) : (
             messages.map((message) => (
