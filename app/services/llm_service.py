@@ -30,6 +30,13 @@ _STOPWORDS = {
 }
 
 
+# A chunk is quoted if it contains this share of the question's significant words,
+# or if its similarity is high enough to accept a reworded question. Both values were
+# chosen on the "dev" split of eval/dataset.json. "holdout" measures them.
+MIN_QUESTION_COVERAGE = 0.75
+MIN_CONFIDENT_SCORE = 0.5
+
+
 def significant_tokens(text: str) -> set[str]:
     tokens = re.findall(r"[a-z0-9']+", text.lower())
     return {token for token in tokens if token not in _STOPWORDS and len(token) > 2}
@@ -63,7 +70,7 @@ def build_prompt(question: str, hits: list[RetrievedChunk], history: list[dict])
 
 
 class ExtractiveLLM:
-    """Quotes the best chunk when it shares words with the question.
+    """Quotes the best chunk when it matches the question well enough.
 
     Used when no external model API key is configured. It does not follow
     instructions inside documents; it only copies source text or abstains.
@@ -76,7 +83,11 @@ class ExtractiveLLM:
             return ABSTAIN_MESSAGE
         question_tokens = significant_tokens(question)
         best = hits[0]
-        if not question_tokens or not (question_tokens & significant_tokens(best.content)):
+        if not question_tokens:
+            return ABSTAIN_MESSAGE
+        shared = question_tokens & significant_tokens(best.content)
+        covered = len(shared) / len(question_tokens) >= MIN_QUESTION_COVERAGE
+        if not covered and best.score < MIN_CONFIDENT_SCORE:
             return ABSTAIN_MESSAGE
         excerpt = best.content.strip()
         if len(excerpt) > 700:

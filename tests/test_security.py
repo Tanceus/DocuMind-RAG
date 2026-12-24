@@ -38,8 +38,28 @@ def test_extractive_answer_quotes_overlap_and_abstains_otherwise():
     llm = ExtractiveLLM()
     answer = llm.generate("What is the refund window?", [_hit("The refund window is 30 days.")], [])
     assert "30 days" in answer
-    assert llm.generate("What is the CEO favorite color?", [_hit("The refund window is 30 days.")], []) == ABSTAIN_MESSAGE
+    unrelated = _hit("The refund window is 30 days.")
+    unrelated.score = 0.2
+    assert llm.generate("What is the CEO favorite color?", [unrelated], []) == ABSTAIN_MESSAGE
     assert llm.generate("What is the refund window?", [], []) == ABSTAIN_MESSAGE
+
+
+def test_extractive_answer_needs_more_than_one_shared_word():
+    llm = ExtractiveLLM()
+    office = _hit("The company office is located in Austin, Texas.")
+    office.score = 0.4
+    assert llm.generate("What is the company revenue?", [office], []) == ABSTAIN_MESSAGE
+    assert "Austin" in llm.generate("Where is the company office located?", [office], [])
+
+
+def test_extractive_answer_accepts_a_reworded_question_with_a_strong_match():
+    llm = ExtractiveLLM()
+    question = "How long do customers have to send a product back?"
+    chunk = _hit("The refund window is 30 days.")
+    chunk.score = 0.6
+    assert "30 days" in llm.generate(question, [chunk], [])
+    chunk.score = 0.4
+    assert llm.generate(question, [chunk], []) == ABSTAIN_MESSAGE
 
 
 def test_openai_provider_keeps_document_text_out_of_the_system_role():
