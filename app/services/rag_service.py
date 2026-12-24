@@ -46,8 +46,8 @@ class RagService:
 
     def answer(self, db: Session, user_id: str, question: str, conversation_id: str | None):
         self._validate_question(question)
-        conversation = _get_or_create_conversation(db, user_id, conversation_id, question)
-        history = _recent_history(db, conversation.id)
+        conversation = _owned_conversation(db, user_id, conversation_id) if conversation_id else None
+        history = _recent_history(db, conversation.id) if conversation else []
         fingerprint = document_fingerprint(db, user_id)
         key = rag_cache_key(user_id, fingerprint, question)
         cached = None if history else self.cache.get_json(key)
@@ -71,6 +71,11 @@ class RagService:
                     self.settings.cache_ttl_seconds,
                 )
 
+        # Saved in the same commit as its messages, so a failed answer leaves nothing behind.
+        if conversation is None:
+            conversation = Conversation(user_id=user_id, title=question.strip()[:80])
+            db.add(conversation)
+            db.flush()
         now = datetime.now(timezone.utc)
         db.add(
             Message(
@@ -121,16 +126,10 @@ def _public_source(hit) -> dict:
     }
 
 
-def _get_or_create_conversation(db: Session, user_id: str, conversation_id: str | None, question: str):
-    if conversation_id:
-        conversation = db.get(Conversation, conversation_id)
-        if conversation is None or conversation.user_id != user_id:
-            raise DocuMindError("conversation not found", status_code=404)
-        return conversation
-    conversation = Conversation(user_id=user_id, title=question.strip()[:80])
-    db.add(conversation)
-    db.commit()
-    db.refresh(conversation)
+def _owned_conversation(db: Session, user_id: str, conversation_id: str) -> Conversation:
+    conversation = db.get(Conversation, conversation_id)
+    if conversation is None or conversation.user_id != user_id:
+        raise DocuMindError("conversation not found", status_code=404)
     return conversation
 
 

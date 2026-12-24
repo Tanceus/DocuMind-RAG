@@ -111,3 +111,29 @@ def test_invalid_upload_and_long_query(client, auth_header, monkeypatch):
 def test_bad_bearer_token(client):
     response = client.get("/auth/me", headers={"Authorization": "Bearer not-a-jwt"})
     assert response.status_code == 401
+
+
+def test_failed_answer_leaves_no_empty_conversation(client, auth_header, monkeypatch):
+    from app.utils.errors import DocuMindError
+
+    def fail(**_kwargs):
+        raise DocuMindError("language model request failed", status_code=502)
+
+    monkeypatch.setattr(client.app.state.rag.llm, "generate", fail)
+    response = client.post("/chat", headers=auth_header, json={"question": "What is the refund window?"})
+    assert response.status_code == 502
+    assert client.get("/conversations", headers=auth_header).json() == []
+
+
+def test_follow_up_stays_in_the_same_conversation(client, auth_header):
+    first = client.post("/chat", headers=auth_header, json={"question": "First question?"}).json()
+    second = client.post(
+        "/chat",
+        headers=auth_header,
+        json={"question": "Second question?", "conversation_id": first["conversation_id"]},
+    ).json()
+    assert second["conversation_id"] == first["conversation_id"]
+    listed = client.get("/conversations", headers=auth_header).json()
+    assert [row["title"] for row in listed] == ["First question?"]
+    messages = client.get(f"/conversations/{first['conversation_id']}", headers=auth_header).json()["messages"]
+    assert [m["role"] for m in messages] == ["user", "assistant", "user", "assistant"]
