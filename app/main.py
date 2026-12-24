@@ -2,6 +2,7 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.config import get_settings, require_safe_jwt_secret
@@ -35,6 +36,7 @@ def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(title=settings.app_name, version="1.0.0", lifespan=lifespan)
     app.add_exception_handler(DocuMindError, _handle_error)
+    app.add_exception_handler(RequestValidationError, _handle_validation_error)
     app.include_router(health.router, tags=["health"])
     app.include_router(auth.router, prefix="/auth", tags=["auth"])
     app.include_router(documents.router, prefix="/documents", tags=["documents"])
@@ -49,6 +51,13 @@ def create_app() -> FastAPI:
 
 def _handle_error(_request, exc: DocuMindError):
     return JSONResponse(status_code=exc.status_code, content={"detail": exc.message})
+
+
+
+def _handle_validation_error(_request, exc: RequestValidationError):
+    # FastAPI's default body includes the submitted value, which can be a password.
+    detail = [{"type": e["type"], "loc": e["loc"], "msg": e["msg"]} for e in exc.errors()]
+    return JSONResponse(status_code=422, content={"detail": detail})
 
 
 app = create_app()

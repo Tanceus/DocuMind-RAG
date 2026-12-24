@@ -26,3 +26,18 @@ def test_starts_with_a_private_jwt_secret(db, monkeypatch):
 
 def test_development_mode_allows_the_public_secret(db, monkeypatch):
     assert _start(monkeypatch, app_env="development", jwt_secret=PUBLIC_SECRET) == 200
+
+
+def test_validation_errors_do_not_echo_submitted_values(client):
+    response = client.post("/auth/register", json={"email": "ada@example.com", "password": "hunter2"})
+    assert response.status_code == 422
+    assert "hunter2" not in response.text
+    detail = response.json()["detail"][0]
+    assert detail["loc"] == ["body", "password"]
+    assert "at least 8 characters" in detail["msg"]
+
+
+def test_custom_validator_errors_are_still_readable(client):
+    response = client.post("/auth/register", json={"email": "not-an-email", "password": "password123"})
+    assert response.status_code == 422
+    assert "invalid email" in response.json()["detail"][0]["msg"]
