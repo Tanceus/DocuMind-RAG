@@ -9,7 +9,7 @@ WORKDIR /app
 
 COPY requirements.txt .
 # Install the CPU wheel first so sentence-transformers does not pull CUDA Torch.
-RUN pip install --default-timeout=300 --retries 10 --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu \
+RUN pip install --default-timeout=300 --retries 10 --no-cache-dir torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu \
     && pip install --default-timeout=300 --retries 10 --no-cache-dir -r requirements.txt
 
 COPY . .

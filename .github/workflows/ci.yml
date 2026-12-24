@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: documind
+          POSTGRES_PASSWORD: documind
+          POSTGRES_DB: documind
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U documind -d documind"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+      # The unit and integration tests use the hashing embedder, so the large
+      # sentence-transformers and Torch packages are not installed here.
+      - run: |
+          grep -v '^sentence-transformers' requirements.txt > requirements-ci.txt
+          pip install -r requirements-ci.txt
+      - name: Unit tests
+        run: python -m pytest -q
+      - name: PostgreSQL integration tests
+        env:
+          INTEGRATION_DATABASE_URL: postgresql+psycopg://documind:documind@localhost:5432/documind
+        run: python -m pytest -q -m integration
+      - name: Offline evaluation
+        run: python -m eval.run_eval --backend hashing
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose build

@@ -8,7 +8,8 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://documind:documind@db:5432/documind
       REDIS_URL: redis://redis:6379/0
-      JWT_SECRET: dev-only-change-me-32-characters
+      APP_ENV: ${APP_ENV:-development}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-change-me-32-characters}
       EMBEDDING_BACKEND: sentence_transformers
       EMBEDDING_MODEL: sentence-transformers/all-MiniLM-L6-v2
       EMBEDDING_DIM: "384"

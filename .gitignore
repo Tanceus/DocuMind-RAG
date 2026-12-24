@@ -1,11 +1,13 @@
 .venv/
+venv/
 __pycache__/
 .pytest_cache/
 .mypy_cache/
 .env
-frontend/.env
-frontend/node_modules/
-frontend/dist/
+.env.*
+!.env.example
+node_modules/
+dist/
 *.db
 .cache/
 htmlcov/

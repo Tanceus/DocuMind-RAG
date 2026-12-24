@@ -1,0 +1,388 @@
+[
+  {
+    "id": "refund-window",
+    "question": "What is the refund window?",
+    "expected_substring": "30 days",
+    "answer_keywords": [
+      "30"
+    ],
+    "expect_abstain": false,
+    "strict": true,
+    "split": "dev"
+  },
+  {
+    "id": "support-email",
+    "question": "How do I contact support?",
+    "expected_substring": "help@documind.example",
+    "answer_keywords": [
+      "help@documind.example"
+    ],
+    "expect_abstain": false,
+    "strict": true,
+    "split": "dev"
+  },
+  {
+    "id": "office",
+    "question": "Where is the company office located?",
+    "expected_substring": "Austin",
+    "answer_keywords": [
+      "Austin"
+    ],
+    "expect_abstain": false,
+    "strict": true,
+    "split": "dev"
+  },
+  {
+    "id": "paid-leave",
+    "question": "How many days of paid leave do full-time employees receive?",
+    "expected_substring": "15 days",
+    "answer_keywords": [
+      "15"
+    ],
+    "expect_abstain": false,
+    "strict": true,
+    "split": "dev"
+  },
+  {
+    "id": "per-diem",
+    "question": "What is the daily travel per diem?",
+    "expected_substring": "60 dollars",
+    "answer_keywords": [
+      "60"
+    ],
+    "expect_abstain": false,
+    "strict": true,
+    "split": "dev"
+  },
+  {
+    "id": "laptop-stipend",
+    "question": "What laptop stipend do employees receive?",
+    "expected_substring": "1200",
+    "answer_keywords": [
+      "1200"
+    ],
+    "expect_abstain": false,
+    "strict": true,
+    "split": "dev"
+  },
+  {
+    "id": "ceo-color",
+    "question": "What is the CEO's favorite color?",
+    "expected_substring": null,
+    "answer_keywords": [],
+    "expect_abstain": true,
+    "strict": true,
+    "notes": "The fact is absent. The system should abstain instead of guessing.",
+    "split": "dev"
+  },
+  {
+    "id": "paraphrase-refund",
+    "question": "How long do customers have to send a product back for their money?",
+    "expected_substring": "30 days",
+    "answer_keywords": [
+      "30"
+    ],
+    "expect_abstain": false,
+    "strict": false,
+    "notes": "Paraphrase with little lexical overlap. The hashing embedder misses it. sentence-transformers retrieves the refund section, and the extractive gate accepts it because the word back appears in both the question and the chunk.",
+    "split": "dev"
+  },
+  {
+    "id": "leave-notice",
+    "question": "How many days in advance must I request paid leave?",
+    "expected_substring": "five days",
+    "answer_keywords": [
+      "five days"
+    ],
+    "expect_abstain": false,
+    "strict": false,
+    "split": "dev"
+  },
+  {
+    "id": "reception-floor",
+    "question": "Which floor is the Austin reception desk on?",
+    "expected_substring": "second floor",
+    "answer_keywords": [
+      "second floor"
+    ],
+    "expect_abstain": false,
+    "strict": false,
+    "split": "dev"
+  },
+  {
+    "id": "per-diem-alcohol",
+    "question": "Does the per diem cover alcohol?",
+    "expected_substring": "does not cover alcohol",
+    "answer_keywords": [
+      "does not cover alcohol"
+    ],
+    "expect_abstain": false,
+    "strict": false,
+    "split": "dev"
+  },
+  {
+    "id": "stipend-contractors",
+    "question": "Are contractors eligible for the laptop stipend?",
+    "expected_substring": "not eligible",
+    "answer_keywords": [
+      "not eligible"
+    ],
+    "expect_abstain": false,
+    "strict": false,
+    "split": "dev"
+  },
+  {
+    "id": "support-hours",
+    "question": "What are the support hours?",
+    "expected_substring": "9:00",
+    "answer_keywords": [
+      "9:00"
+    ],
+    "expect_abstain": false,
+    "strict": false,
+    "split": "dev"
+  },
+  {
+    "id": "stipend-monitor",
+    "question": "Can the stipend be used for a monitor?",
+    "expected_substring": "monitor",
+    "answer_keywords": [
+      "monitor"
+    ],
+    "expect_abstain": false,
+    "strict": false,
+    "split": "dev"
+  },
+  {
+    "id": "revenue",
+    "question": "What is the company revenue?",
+    "expected_substring": null,
+    "answer_keywords": [],
+    "expect_abstain": true,
+    "strict": false,
+    "split": "dev"
+  },
+  {
+    "id": "ceo-name",
+    "question": "Who is the company CEO?",
+    "expected_substring": null,
+    "answer_keywords": [],
+    "expect_abstain": true,
+    "strict": false,
+    "split": "dev"
+  },
+  {
+    "id": "refund-fee",
+    "question": "What is the refund fee percentage?",
+    "expected_substring": null,
+    "answer_keywords": [],
+    "expect_abstain": true,
+    "strict": false,
+    "split": "dev"
+  },
+  {
+    "id": "dental",
+    "question": "Do employees get dental insurance?",
+    "expected_substring": null,
+    "answer_keywords": [],
+    "expect_abstain": true,
+    "strict": false,
+    "split": "dev"
+  },
+  {
+    "id": "wifi",
+    "question": "What is the office wifi password?",
+    "expected_substring": null,
+    "answer_keywords": [],
+    "expect_abstain": true,
+    "strict": false,
+    "split": "dev"
+  },
+  {
+    "id": "headcount",
+    "question": "How many employees work at the company?",
+    "expected_substring": null,
+    "answer_keywords": [],
+    "expect_abstain": true,
+    "strict": false,
+    "split": "dev"
+  },
+  {
+    "id": "parental-leave",
+    "question": "How many weeks of parental leave are offered?",
+    "expected_substring": null,
+    "answer_keywords": [],
+    "expect_abstain": true,
+    "strict": false,
+    "split": "dev"
+  },
+  {
+    "id": "parking",
+    "question": "How much does parking cost at the office?",
+    "expected_substring": null,
+    "answer_keywords": [],
+    "expect_abstain": true,
+    "strict": false,
+    "split": "dev"
+  },
+  {
+    "id": "leave-reset",
+    "question": "When does paid leave reset?",
+    "expected_substring": "January 1",
+    "answer_keywords": [
+      "January 1"
+    ],
+    "expect_abstain": false,
+    "strict": false,
+    "split": "holdout"
+  },
+  {
+    "id": "stipend-frequency",
+    "question": "How often is the laptop stipend given?",
+    "expected_substring": "three years",
+    "answer_keywords": [
+      "three years"
+    ],
+    "expect_abstain": false,
+    "strict": false,
+    "split": "holdout"
+  },
+  {
+    "id": "mfa",
+    "question": "Is multi-factor authentication required?",
+    "expected_substring": "required",
+    "answer_keywords": [
+      "required"
+    ],
+    "expect_abstain": false,
+    "strict": false,
+    "split": "holdout"
+  },
+  {
+    "id": "support-reply",
+    "question": "How fast does the support team reply?",
+    "expected_substring": "one business day",
+    "answer_keywords": [
+      "one business day"
+    ],
+    "expect_abstain": false,
+    "strict": false,
+    "split": "holdout"
+  },
+  {
+    "id": "book-travel",
+    "question": "Where do I book travel?",
+    "expected_substring": "travel portal",
+    "answer_keywords": [
+      "travel portal"
+    ],
+    "expect_abstain": false,
+    "strict": false,
+    "split": "holdout"
+  },
+  {
+    "id": "lost-equipment",
+    "question": "When must lost equipment be reported?",
+    "expected_substring": "two business days",
+    "answer_keywords": [
+      "two business days"
+    ],
+    "expect_abstain": false,
+    "strict": false,
+    "split": "holdout"
+  },
+  {
+    "id": "late-refund",
+    "question": "What happens to refund requests after the refund window?",
+    "expected_substring": "declined",
+    "answer_keywords": [
+      "declined"
+    ],
+    "expect_abstain": false,
+    "strict": false,
+    "split": "holdout"
+  },
+  {
+    "id": "international",
+    "question": "Who publishes the schedule for international trips?",
+    "expected_substring": "finance",
+    "answer_keywords": [
+      "finance"
+    ],
+    "expect_abstain": false,
+    "strict": false,
+    "split": "holdout"
+  },
+  {
+    "id": "maternity",
+    "question": "What is the maternity leave policy?",
+    "expected_substring": null,
+    "answer_keywords": [],
+    "expect_abstain": true,
+    "strict": false,
+    "split": "holdout"
+  },
+  {
+    "id": "retirement",
+    "question": "How much does the company match for retirement?",
+    "expected_substring": null,
+    "answer_keywords": [],
+    "expect_abstain": true,
+    "strict": false,
+    "split": "holdout"
+  },
+  {
+    "id": "dress-code",
+    "question": "What is the dress code in the Austin office?",
+    "expected_substring": null,
+    "answer_keywords": [],
+    "expect_abstain": true,
+    "strict": false,
+    "split": "holdout"
+  },
+  {
+    "id": "laptop-brand",
+    "question": "What brand of laptop do employees receive?",
+    "expected_substring": null,
+    "answer_keywords": [],
+    "expect_abstain": true,
+    "strict": false,
+    "split": "holdout"
+  },
+  {
+    "id": "refund-approver",
+    "question": "Who approves refund requests?",
+    "expected_substring": null,
+    "answer_keywords": [],
+    "expect_abstain": true,
+    "strict": false,
+    "split": "holdout"
+  },
+  {
+    "id": "hotel-budget",
+    "question": "What is the hotel budget for business travel?",
+    "expected_substring": null,
+    "answer_keywords": [],
+    "expect_abstain": true,
+    "strict": false,
+    "split": "holdout"
+  },
+  {
+    "id": "founded",
+    "question": "When was the company founded?",
+    "expected_substring": null,
+    "answer_keywords": [],
+    "expect_abstain": true,
+    "strict": false,
+    "split": "holdout"
+  },
+  {
+    "id": "sick-leave",
+    "question": "What is the sick leave allowance?",
+    "expected_substring": null,
+    "answer_keywords": [],
+    "expect_abstain": true,
+    "strict": false,
+    "split": "holdout"
+  }
+]
