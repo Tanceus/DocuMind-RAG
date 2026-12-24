@@ -6,12 +6,13 @@ from app.database import get_db
 from app.dependencies import get_current_user
 from app.models.tables import Conversation, Message, User
 from app.schemas.chat import ChatRequest, ChatResponse, ConversationOut, MessageOut, SearchRequest, SourceOut
+from app.services.rate_limit import limit_by_user_and_ip
 from app.utils.errors import DocuMindError
 
 router = APIRouter()
 
 
-@router.post("/search", response_model=list[SourceOut])
+@router.post("/search", response_model=list[SourceOut], dependencies=[limit_by_user_and_ip("search")])
 def search_documents(
     body: SearchRequest,
     request: Request,
@@ -21,7 +22,7 @@ def search_documents(
     return request.app.state.rag.search(db, user.id, body.query, body.top_k)
 
 
-@router.post("/chat", response_model=ChatResponse)
+@router.post("/chat", response_model=ChatResponse, dependencies=[limit_by_user_and_ip("chat")])
 def chat(
     body: ChatRequest,
     request: Request,

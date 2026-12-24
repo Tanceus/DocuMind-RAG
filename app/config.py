@@ -35,6 +35,14 @@ class Settings(BaseSettings):
     llm_model: str = "gpt-4o-mini"
     cache_ttl_seconds: int = 600
 
+    # Requests per window, written as "count/seconds". Register and login count by
+    # client address. The others count by user and, separately, by address.
+    rate_limit_register: str = "5/3600"
+    rate_limit_login: str = "10/60"
+    rate_limit_upload: str = "10/3600"
+    rate_limit_search: str = "30/60"
+    rate_limit_chat: str = "15/60"
+
     testing: bool = False
     init_db_on_startup: bool = True
 

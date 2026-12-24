@@ -12,7 +12,8 @@ from app.services.cache_service import build_cache
 from app.services.embedding_service import build_embedder
 from app.services.llm_service import build_llm
 from app.services.rag_service import RagService
-from app.utils.errors import DocuMindError
+from app.services.rate_limit import RateLimiter, parse_limit
+from app.utils.errors import DocuMindError, LimitError
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
 
@@ -24,6 +25,9 @@ async def lifespan(app: FastAPI):
     embedder = build_embedder(settings)
     app.state.embedder = embedder
     app.state.cache = build_cache(settings)
+    app.state.limiter = RateLimiter(app.state.cache)
+    for scope in ("register", "login", "upload", "search", "chat"):
+        parse_limit(getattr(settings, f"rate_limit_{scope}"))  # Fail at startup, not on a request.
     app.state.rag = RagService(embedder, build_llm(settings), app.state.cache, settings)
     if settings.init_db_on_startup:
         init_db_with_retry()
@@ -50,7 +54,8 @@ def create_app() -> FastAPI:
 
 
 def _handle_error(_request, exc: DocuMindError):
-    return JSONResponse(status_code=exc.status_code, content={"detail": exc.message})
+    headers = {"Retry-After": str(exc.retry_after)} if isinstance(exc, LimitError) else None
+    return JSONResponse(status_code=exc.status_code, content={"detail": exc.message}, headers=headers)
 
 
 
