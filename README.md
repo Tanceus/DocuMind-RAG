@@ -101,7 +101,7 @@ Postgres and Redis are not published on the host, so they do not clash with a lo
 
 The image downloads `sentence-transformers/all-MiniLM-L6-v2` at build time (384-dimensional normalized embeddings).
 
-Copy `.env.example` to `.env` only when you run the API on the host. Compose sets the API environment itself and takes only `API_PORT`, `APP_ENV` and `JWT_SECRET` from your shell or a root `.env`. Postgres and Redis are not published on the host, so the localhost URLs in `.env.example` work only if you add port mappings yourself. The supported way to run the full stack is Docker Compose.
+Copy `.env.example` to `.env` only when you run the API on the host. Compose sets the API environment itself and takes only `API_PORT`, `APP_ENV`, `JWT_SECRET` and the `LLM_*` settings from your shell or a root `.env`. Postgres and Redis are not published on the host, so the localhost URLs in `.env.example` work only if you add port mappings yourself. The supported way to run the full stack is Docker Compose.
 
 ### Web UI
 
@@ -122,7 +122,7 @@ Open [http://127.0.0.1:5173](http://127.0.0.1:5173), register or sign in, upload
 
 ### Use a chat model
 
-The default `extractive` provider quotes the best chunk when it contains most of the question's significant words or is similar enough to it. To use a real chat model, set these on the `api` service in `docker-compose.yml`:
+The default `extractive` provider quotes the best chunk when it contains most of the question's significant words or is similar enough to it. To use a real chat model, set these in your shell or a root `.env` before `docker compose up`:
 
 ```
 LLM_PROVIDER=openai
@@ -131,7 +131,7 @@ LLM_API_KEY=sk-...
 LLM_MODEL=gpt-4o-mini
 ```
 
-`LLM_API_BASE` can point at any OpenAI-compatible `/chat/completions` endpoint.
+`LLM_API_BASE` can point at any OpenAI-compatible `/chat/completions` endpoint. The API does not start if `LLM_PROVIDER=openai` is set without a key.
 
 ### Example requests
 

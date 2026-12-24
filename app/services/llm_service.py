@@ -129,8 +129,9 @@ class OpenAICompatibleLLM:
 
 def build_llm(settings):
     if settings.llm_provider == "openai":
-        if not settings.llm_api_key:
-            logger.warning("LLM_PROVIDER=openai but LLM_API_KEY is empty; using extractive answers")
-            return ExtractiveLLM()
+        if not settings.llm_api_key.strip():
+            raise RuntimeError("LLM_PROVIDER=openai needs LLM_API_KEY. Set it, or use LLM_PROVIDER=extractive.")
         return OpenAICompatibleLLM(settings.llm_api_base, settings.llm_api_key, settings.llm_model)
+    if settings.llm_provider != "extractive":
+        raise RuntimeError(f"unknown LLM_PROVIDER: {settings.llm_provider!r}. Use extractive or openai.")
     return ExtractiveLLM()
