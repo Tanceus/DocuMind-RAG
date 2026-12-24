@@ -8,6 +8,7 @@ if _db_path.exists():
 
 os.environ["DATABASE_URL"] = f"sqlite+pysqlite:///{_db_path.as_posix()}"
 os.environ["TESTING"] = "true"
+os.environ["APP_ENV"] = "production"
 os.environ["JWT_SECRET"] = "test-secret-key-with-32-bytes-min"
 os.environ["LLM_PROVIDER"] = "extractive"
 os.environ["EMBEDDING_BACKEND"] = "hashing"

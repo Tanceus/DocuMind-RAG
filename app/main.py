@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
-from app.config import get_settings
+from app.config import get_settings, require_safe_jwt_secret
 from app.database import init_db_with_retry
 from app.routers import auth, chat, documents, health
 from app.services.cache_service import build_cache
@@ -19,6 +19,7 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = get_settings()
+    require_safe_jwt_secret(settings)
     embedder = build_embedder(settings)
     app.state.embedder = embedder
     app.state.cache = build_cache(settings)

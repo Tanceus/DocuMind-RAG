@@ -197,7 +197,7 @@ docker compose down -v
 
 Deployment is not currently configured.
 
-There is no cloud target, CI workflow, or production host. Docker Compose is for local use. The Compose `JWT_SECRET` is a development value. Change it before any shared deployment.
+There is no cloud target, CI workflow, or production host. Docker Compose is for local use. Compose defaults to `APP_ENV=development` with a public `JWT_SECRET`. Before any shared deployment, set `APP_ENV=production` and a private `JWT_SECRET`; the API will not start in production mode with the public value.
 
 ## 11. Project structure
 

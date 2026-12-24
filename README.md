@@ -215,7 +215,7 @@ docker compose exec api python -m eval.run_eval --backend sentence_transformers
 - The extractive provider copies source text or abstains. It does not treat document text as instructions. A real LLM can still be manipulated; the prompt tells it to ignore instructions inside the context, which reduces that risk but does not remove it.
 - Redis caches the answer for a repeated first question from the same user and document set for 10 minutes. The cache is an optimization. If Redis is down, reads and writes are skipped and `/health` reports the cache as down.
 
-Change `JWT_SECRET` before any shared deployment. The Compose file uses a development secret.
+The API refuses to start if `JWT_SECRET` is the public default or shorter than 32 bytes, unless `APP_ENV=development`. Compose defaults to development mode for local use. Before any shared deployment, set `APP_ENV=production` and a private `JWT_SECRET` in the shell that runs `docker compose up`.
 
 ## Limitations
 

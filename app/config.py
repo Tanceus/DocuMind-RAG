@@ -2,14 +2,18 @@ from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+PUBLIC_JWT_SECRET = "dev-only-change-me-32-characters"
+MIN_JWT_SECRET_BYTES = 32
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     app_name: str = "DocuMind"
+    app_env: str = "production"
     database_url: str = "postgresql+psycopg://documind:documind@localhost:5432/documind"
     redis_url: str = "redis://localhost:6379/0"
-    jwt_secret: str = "dev-only-change-me-32-characters"
+    jwt_secret: str = PUBLIC_JWT_SECRET
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 60 * 24
 
@@ -32,6 +36,18 @@ class Settings(BaseSettings):
 
     testing: bool = False
     init_db_on_startup: bool = True
+
+
+def require_safe_jwt_secret(settings: Settings) -> None:
+    """Stop startup when anyone who has read this repository could forge a token."""
+    if settings.app_env == "development":
+        return
+    secret = settings.jwt_secret
+    if secret == PUBLIC_JWT_SECRET or len(secret.encode()) < MIN_JWT_SECRET_BYTES:
+        raise RuntimeError(
+            f"JWT_SECRET must be a private value of at least {MIN_JWT_SECRET_BYTES} bytes. "
+            "Set APP_ENV=development to allow the public default on a local machine."
+        )
 
 
 @lru_cache
