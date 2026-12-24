@@ -18,7 +18,7 @@ Tested with:
 
 Docker Desktop must be running. The API image is Python 3.11. Vite 7 needs Node 20.19+ or 22.12+.
 
-No API key is required. The default answerer is extractive: it quotes the best retrieved chunk. An OpenAI-compatible key is optional and only used if you set `LLM_PROVIDER=openai` and `LLM_API_KEY` on the API service.
+No API key is required. The default answerer is extractive: it quotes the best retrieved chunk. An OpenAI-compatible key is optional and only used if you set `LLM_PROVIDER=openai` and `LLM_API_KEY` in your shell or a root `.env`.
 
 ## 2. Initial setup
 
@@ -165,7 +165,7 @@ Interactive docs: http://127.0.0.1:8095/docs
 
 **Frontend cannot reach the API.** Open `frontend/.env` and check `VITE_API_PROXY`. It must be the API origin, for example `http://127.0.0.1:8095`. Restart `npm run dev` after changing it. A working proxy returns the same JSON as `curl.exe http://127.0.0.1:8095/health` when you open `http://127.0.0.1:5173/health`.
 
-**Environment variable missing.** Compose reads only `API_PORT`, `APP_ENV` and `JWT_SECRET` from your shell or a root `.env`. Empty `LLM_API_KEY` with `LLM_PROVIDER=openai` makes the API log a warning and use the extractive answerer. The frontend only needs `VITE_API_PROXY`.
+**Environment variable missing.** Compose reads only `API_PORT`, `APP_ENV`, `JWT_SECRET` and the `LLM_*` settings from your shell or a root `.env`. The API does not start if `LLM_PROVIDER=openai` is set and `LLM_API_KEY` is empty. The frontend only needs `VITE_API_PROXY`.
 
 **Dependency install problems.** Backend: `.\.venv\Scripts\python.exe -m pip install -r requirements.txt`. The Docker image installs the CPU PyTorch wheel before `requirements.txt` so the build does not download CUDA Torch. Frontend: delete `frontend/node_modules` and run `npm install` again.
 

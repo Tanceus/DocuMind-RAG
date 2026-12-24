@@ -4,6 +4,13 @@ import time
 
 logger = logging.getLogger("documind")
 
+# One atomic step, so a crash cannot leave a counter without an expiry.
+_INCREMENT = """
+local count = redis.call('INCR', KEYS[1])
+if count == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
+return count
+"""
+
 
 class MemoryCache:
     def __init__(self):
@@ -24,6 +31,9 @@ class MemoryCache:
 
     def set_json(self, key: str, value, ttl: int) -> None:
         self._items[key] = (time.time() + ttl, json.dumps(value))
+
+    def increment(self, key: str, ttl: int) -> int | None:
+        return None
 
 
 class RedisCache:
@@ -81,6 +91,17 @@ class RedisCache:
         except Exception:
             self._pause()
             logger.warning("redis set failed", exc_info=True)
+
+    def increment(self, key: str, ttl: int) -> int | None:
+        """Add one to a counter that expires. None means Redis is unavailable."""
+        if self._paused():
+            return None
+        try:
+            return int(self.client.eval(_INCREMENT, 1, key, ttl))
+        except Exception:
+            self._pause()
+            logger.warning("redis increment failed", exc_info=True)
+            return None
 
 
 def build_cache(settings):

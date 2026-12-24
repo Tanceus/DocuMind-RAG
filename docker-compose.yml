@@ -1,7 +1,16 @@
 name: documind
 
+x-service: &service
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
 services:
   api:
+    <<: *service
     build: .
     ports:
       - "${API_PORT:-8000}:8000"
@@ -13,7 +22,11 @@ services:
       EMBEDDING_BACKEND: sentence_transformers
       EMBEDDING_MODEL: sentence-transformers/all-MiniLM-L6-v2
       EMBEDDING_DIM: "384"
-      LLM_PROVIDER: extractive
+      LLM_PROVIDER: ${LLM_PROVIDER:-extractive}
+      LLM_API_BASE: ${LLM_API_BASE:-https://api.openai.com/v1}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-500}
       TESTING: "false"
       INIT_DB_ON_STARTUP: "true"
     depends_on:
@@ -29,6 +42,7 @@ services:
       start_period: 90s
 
   db:
+    <<: *service
     image: pgvector/pgvector:pg16
     environment:
       POSTGRES_USER: documind
@@ -43,6 +57,7 @@ services:
       retries: 10
 
   redis:
+    <<: *service
     image: redis:7-alpine
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]

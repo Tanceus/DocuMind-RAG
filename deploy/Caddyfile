@@ -1,0 +1,12 @@
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		-Server
+	}
+	# Caddy discards any X-Forwarded-For sent by the client and sets its own.
+	reverse_proxy web:8080
+}

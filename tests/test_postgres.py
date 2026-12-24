@@ -8,17 +8,21 @@ tables in the target database are never read or changed.
 """
 
 import os
+import threading
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from sqlalchemy import create_engine, func, select, text
 from sqlalchemy.orm import sessionmaker
 
+from app.config import get_settings
 from app.database import Base
 from app.models.tables import Chunk, Document, User
 from app.services.document_service import ingest_document
 from app.services.embedding_service import HashingEmbedder
 from app.services.retrieval_service import rank_chunks, search
+from app.utils.errors import DocuMindError
 from tests.pdf_util import build_simple_pdf
 
 pytestmark = pytest.mark.integration
@@ -99,3 +103,25 @@ def test_deleting_a_document_deletes_its_chunks(pg, embedder):
     pg.execute(Document.__table__.delete().where(Document.id == document.id))
     pg.commit()
     assert pg.scalar(select(func.count()).select_from(Chunk)) == 0
+
+
+def test_parallel_uploads_cannot_pass_the_document_limit(pg, embedder, monkeypatch):
+    monkeypatch.setattr(get_settings(), "max_documents_per_user", 1)
+    ada = _user(pg, "ada@example.com")
+    both_past_the_first_check = threading.Barrier(2, timeout=20)
+
+    class SlowEmbedder:
+        def embed(self, texts):
+            both_past_the_first_check.wait()
+            return embedder.embed(texts)
+
+    def upload(name):
+        with sessionmaker(bind=pg.get_bind(), expire_on_commit=False)() as session:
+            try:
+                ingest_document(session, SlowEmbedder(), ada.id, name, b"The refund window is 30 days.")
+                return 201
+            except DocuMindError as exc:
+                return exc.status_code
+
+    with ThreadPoolExecutor(2) as pool:
+        assert sorted(pool.map(upload, ["a.txt", "b.txt"])) == [201, 409]

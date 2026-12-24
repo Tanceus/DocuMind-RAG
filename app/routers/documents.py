@@ -8,12 +8,13 @@ from app.dependencies import get_current_user
 from app.models.tables import Document, User
 from app.schemas.document import DocumentOut
 from app.services.document_service import ingest_document
+from app.services.rate_limit import limit_by_user_and_ip
 from app.utils.errors import DocuMindError
 
 router = APIRouter()
 
 
-@router.post("", response_model=DocumentOut, status_code=201)
+@router.post("", response_model=DocumentOut, status_code=201, dependencies=[limit_by_user_and_ip("upload")])
 def upload_document(
     request: Request,
     file: UploadFile,
