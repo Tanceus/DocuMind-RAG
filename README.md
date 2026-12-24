@@ -245,6 +245,8 @@ Run the semantic model inside the API container:
 docker compose exec api python -m eval.run_eval --backend sentence_transformers
 ```
 
+To evaluate the chat model set in `LLM_*`, add `--llm configured`. It prints how many calls it would make and stops, because your provider may charge for them. Add `--allow-llm-calls` to run it. It uses the `dev` questions unless you pass `--split holdout`. Choose models and prompts on `dev` only. No chat model results are published here.
+
 ## Trade-offs
 
 - **Quoting instead of generating.** The default answerer needs no API key and cannot invent text, but it returns one passage and cannot combine several.
