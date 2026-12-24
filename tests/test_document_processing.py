@@ -1,3 +1,5 @@
+import random
+
 import pytest
 
 from app.services.document_service import extract_text, validate_upload
@@ -51,3 +53,27 @@ def test_rejects_pdf_with_no_text():
 def test_rejects_corrupt_pdf():
     with pytest.raises(DocuMindError):
         extract_text("broken.pdf", b"%PDF-1.4 this is not a real pdf")
+
+
+def test_damaged_pdfs_never_escape_as_server_errors():
+    original = build_simple_pdf("Refunds are allowed within 30 days.")
+    generator = random.Random(1)
+    rejected = 0
+    for _ in range(300):
+        damaged = bytearray(original)
+        for _ in range(4):
+            damaged[generator.randrange(len(damaged))] = generator.randrange(256)
+        try:
+            extract_text("damaged.pdf", bytes(damaged))
+        except DocuMindError as exc:
+            assert exc.status_code == 400
+            rejected += 1
+    assert rejected > 0
+
+
+def test_removes_nul_bytes_from_pdf_text():
+    # PostgreSQL text columns reject NUL, so one byte would fail the whole upload.
+    payload = build_simple_pdf("Refund 30 days").replace(b"Refund 30", b"Refund\x0030")
+    text = extract_text("nul.pdf", payload)
+    assert "\x00" not in text
+    assert "30 days" in text

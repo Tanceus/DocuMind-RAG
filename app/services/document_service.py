@@ -1,15 +1,16 @@
+import logging
 import re
 from pathlib import Path
 
 from pypdf import PdfReader
-from pypdf.errors import PdfReadError
-
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.models.tables import Chunk, Document
 from app.utils.chunking import chunk_text
 from app.utils.errors import DocuMindError
+
+logger = logging.getLogger("documind")
 
 ALLOWED_EXTENSIONS = {".pdf", ".txt"}
 
@@ -44,6 +45,8 @@ def extract_text(filename: str, data: bytes) -> str:
         text = _extract_pdf(data)
     else:
         raise DocuMindError("only PDF and TXT files are supported")
+    # PostgreSQL text columns cannot store NUL, and pypdf can return it.
+    text = text.replace("\x00", " ")
     if not text.strip():
         raise DocuMindError("no text could be extracted from the document")
     return text
@@ -98,6 +101,9 @@ def _extract_pdf(data: bytes) -> str:
     try:
         reader = PdfReader(BytesIO(data))
         pages = [(page.extract_text() or "") for page in reader.pages]
-    except (PdfReadError, ValueError, TypeError) as exc:
+    except Exception as exc:
+        # Damaged or encrypted files make pypdf raise many types, including KeyError
+        # and AttributeError. The file is untrusted input, so all of them are a 400.
+        logger.warning("could not read a PDF: %s", type(exc).__name__)
         raise DocuMindError("could not read the PDF") from exc
     return "\n\n".join(pages)
