@@ -11,6 +11,7 @@ class Settings(BaseSettings):
 
     app_name: str = "DocuMind"
     app_env: str = "production"
+    require_production: bool = False
     database_url: str = "postgresql+psycopg://documind:documind@localhost:5432/documind"
     redis_url: str = "redis://localhost:6379/0"
     jwt_secret: str = PUBLIC_JWT_SECRET
@@ -40,6 +41,8 @@ class Settings(BaseSettings):
 
 def require_safe_jwt_secret(settings: Settings) -> None:
     """Stop startup when anyone who has read this repository could forge a token."""
+    if settings.require_production and settings.app_env != "production":
+        raise RuntimeError("this deployment needs APP_ENV=production")
     if settings.app_env == "development":
         return
     secret = settings.jwt_secret

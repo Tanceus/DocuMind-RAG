@@ -1,0 +1,118 @@
+# Public deployment. Usable on its own:
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+# Caddy is the only service with published ports.
+name: documind-prod
+
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set the domain name, for example demo.example.com}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      edge:
+        ipv4_address: 10.231.77.2
+    depends_on:
+      - web
+
+  web:
+    build: ./frontend
+    environment:
+      # Must match Caddy's address above. Only Caddy may name the client address.
+      TRUSTED_PROXY: 10.231.77.2
+    networks:
+      edge:
+        ipv4_address: 10.231.77.3
+      app:
+        ipv4_address: 10.231.78.2
+    depends_on:
+      api:
+        condition: service_healthy
+
+  api:
+    build: .
+    environment:
+      APP_ENV: ${APP_ENV:?set APP_ENV=production}
+      REQUIRE_PRODUCTION: "true"
+      JWT_SECRET: ${JWT_SECRET:?generate one with openssl rand -hex 32}
+      DATABASE_URL: postgresql+psycopg://documind:${POSTGRES_PASSWORD:?generate one with openssl rand -hex 32}@db:5432/documind
+      REDIS_URL: redis://redis:6379/0
+      # Must match nginx's address above. uvicorn reads this name.
+      FORWARDED_ALLOW_IPS: 10.231.78.2
+      LLM_PROVIDER: ${LLM_PROVIDER:-extractive}
+      LLM_API_BASE: ${LLM_API_BASE:-https://api.openai.com/v1}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+    networks:
+      app:
+        ipv4_address: 10.231.78.3
+      data:
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 180s
+
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: documind
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?generate one with openssl rand -hex 32}
+      POSTGRES_DB: documind
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U documind -d documind"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    # The append-only file keeps rate limits and daily caps across restarts.
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "volatile-lru"]
+    volumes:
+      - redisdata:/data
+    networks:
+      - data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+networks:
+  # Fixed addresses let each hop trust exactly one proxy. Every container on
+  # these two networks has one, so none can be given a proxy's address.
+  edge:
+    ipam:
+      config:
+        - subnet: 10.231.77.0/29
+  app:
+    ipam:
+      config:
+        - subnet: 10.231.78.0/29
+  # No route to the internet.
+  data:
+    internal: true
+
+volumes:
+  caddy_data:
+  caddy_config:
+  pgdata:
+  redisdata:

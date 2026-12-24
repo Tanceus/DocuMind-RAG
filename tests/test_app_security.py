@@ -41,3 +41,8 @@ def test_custom_validator_errors_are_still_readable(client):
     response = client.post("/auth/register", json={"email": "not-an-email", "password": "password123"})
     assert response.status_code == 422
     assert "invalid email" in response.json()["detail"][0]["msg"]
+
+
+def test_production_stack_refuses_development_mode(db, monkeypatch):
+    with pytest.raises(RuntimeError, match="APP_ENV=production"):
+        _start(monkeypatch, app_env="development", require_production=True, jwt_secret="x" * 40)

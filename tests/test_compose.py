@@ -16,3 +16,28 @@ def test_llm_settings_are_passed_through_with_extractive_as_the_default():
     assert environment["LLM_PROVIDER"] == "${LLM_PROVIDER:-extractive}"
     for name in ("LLM_API_BASE", "LLM_API_KEY", "LLM_MODEL"):
         assert environment[name].startswith("${" + name)
+
+
+PROD = "docker-compose.prod.yml"
+REQUIRED = ("SITE_ADDRESS", "APP_ENV", "JWT_SECRET", "POSTGRES_PASSWORD")
+
+
+def test_only_caddy_is_public_in_production():
+    services = _load(PROD)["services"]
+    assert [name for name, service in services.items() if "ports" in service] == ["caddy"]
+    assert not any(service.get("network_mode") for service in services.values())
+
+
+def test_databases_are_on_an_internal_network_only():
+    config = _load(PROD)
+    assert config["networks"]["data"]["internal"] is True
+    for name in ("db", "redis"):
+        assert config["services"][name]["networks"] == ["data"]
+
+
+def test_production_secrets_have_no_defaults():
+    text = (ROOT / PROD).read_text(encoding="utf-8")
+    for name in REQUIRED:
+        assert f"${{{name}:?" in text
+        assert f"${{{name}:-" not in text
+        assert f"${{{name}}}" not in text
