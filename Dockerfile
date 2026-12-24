@@ -12,9 +12,18 @@ COPY requirements.txt .
 RUN pip install --default-timeout=300 --retries 10 --no-cache-dir torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu \
     && pip install --default-timeout=300 --retries 10 --no-cache-dir -r requirements.txt
 
-COPY . .
+# Run as an unprivileged user. It owns only the model cache, not the code.
+RUN useradd --uid 10001 --create-home app \
+    && mkdir -p /app/.cache \
+    && chown app:app /app/.cache
+USER app
 
 RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')"
+
+# The model is in the image, so startup does not need Hugging Face.
+ENV HF_HUB_OFFLINE=1
+
+COPY . .
 
 EXPOSE 8000
 

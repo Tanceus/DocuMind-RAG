@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,3 +42,9 @@ def test_production_secrets_have_no_defaults():
         assert f"${{{name}:?" in text
         assert f"${{{name}:-" not in text
         assert f"${{{name}}}" not in text
+
+
+def test_api_image_does_not_run_as_root():
+    lines = (ROOT / "Dockerfile").read_text(encoding="utf-8").splitlines()
+    users = [line.split()[1] for line in lines if line.startswith("USER ")]
+    assert users and users[-1] not in ("root", "0")

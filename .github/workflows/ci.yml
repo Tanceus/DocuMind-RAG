@@ -67,3 +67,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: docker compose build
+      - run: docker build -t documind-web frontend
+      - name: API image is not root and loads the model without a network
+        run: |
+          test "$(docker run --rm documind-api id -u)" != "0"
+          docker run --rm --network none documind-api python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')"

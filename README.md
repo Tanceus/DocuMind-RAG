@@ -263,7 +263,7 @@ docker compose exec api python -m eval.run_eval --backend sentence_transformers
 - File types are checked by extension, not by content.
 - Deleting a document removes its chunks, but excerpts already saved in chat history remain.
 - Passwords use PBKDF2-HMAC-SHA256 with 100,000 iterations, below the current OWASP recommendation of 600,000.
-- There is no rate limiting, email verification or refresh token, and the API container runs as root.
+- There is no rate limiting, email verification or refresh token.
 - Direct Python dependencies are pinned, but transitive ones are not.
 - There is no migration tool. Tables are created at startup, and existing columns are not altered.
 - It is not deployed anywhere. Docker Compose is for local use.

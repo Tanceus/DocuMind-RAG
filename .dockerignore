@@ -4,6 +4,9 @@ __pycache__
 .git
 *.db
 .env
+.env.*
+venv
+.github
 .cache
 frontend
 agent-transcripts
