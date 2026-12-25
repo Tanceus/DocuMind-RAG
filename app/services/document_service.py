@@ -10,10 +10,12 @@ from app.config import get_settings
 from app.models.tables import Chunk, Document, User
 from app.utils.chunking import chunk_text
 from app.utils.errors import DocuMindError
+from app.utils.markdown import Passage, split_markdown
 
 logger = logging.getLogger("documind")
 
-ALLOWED_EXTENSIONS = {".pdf", ".txt"}
+ALLOWED_EXTENSIONS = {".pdf", ".txt", ".md"}
+UNSUPPORTED_MESSAGE = "only PDF, TXT and Markdown files are supported"
 
 
 def safe_filename(filename: str) -> str:
@@ -32,20 +34,20 @@ def validate_upload(filename: str, data: bytes, max_bytes: int) -> str:
     safe_name = safe_filename(filename)
     extension = Path(safe_name).suffix.lower()
     if extension not in ALLOWED_EXTENSIONS or not Path(safe_name).stem.strip("."):
-        raise DocuMindError("only PDF and TXT files are supported")
-    if extension == ".txt" and b"\x00" in data:
+        raise DocuMindError(UNSUPPORTED_MESSAGE)
+    if extension in {".txt", ".md"} and b"\x00" in data:
         raise DocuMindError("text file contains binary data")
     return safe_name
 
 
 def extract_text(filename: str, data: bytes) -> str:
     extension = Path(filename).suffix.lower()
-    if extension == ".txt":
+    if extension in {".txt", ".md"}:
         text = _decode_text(data)
     elif extension == ".pdf":
         text = _extract_pdf(data)
     else:
-        raise DocuMindError("only PDF and TXT files are supported")
+        raise DocuMindError(UNSUPPORTED_MESSAGE)
     # PostgreSQL text columns cannot store NUL, and pypdf can return it.
     text = text.replace("\x00", " ")
     if not text.strip():
@@ -55,24 +57,27 @@ def extract_text(filename: str, data: bytes) -> str:
 
 def ingest_document(db: Session, embedder, user_id: str, filename: str, data: bytes) -> Document:
     _check_document_limit(db, user_id)
-    safe_name, chunks = prepare_chunks(filename, data)
-    vectors = embedder.embed(chunks)
-    if len(vectors) != len(chunks):
+    safe_name, passages = prepare_passages(embedder, filename, data)
+    vectors = embedder.embed([passage.embed_text for passage in passages])
+    if len(vectors) != len(passages):
         raise DocuMindError("embedding pipeline returned an unexpected result", status_code=500)
     # Locking the user row makes parallel uploads wait here, so they cannot pass together.
     db.execute(select(User.id).where(User.id == user_id).with_for_update())
     _check_document_limit(db, user_id)
-    document = Document(user_id=user_id, filename=safe_name, byte_size=len(data), chunk_count=len(chunks))
+    document = Document(user_id=user_id, filename=safe_name, byte_size=len(data), chunk_count=len(passages))
     db.add(document)
     db.flush()
-    for index, (content, vector) in enumerate(zip(chunks, vectors)):
+    for index, (passage, vector) in enumerate(zip(passages, vectors)):
         db.add(
             Chunk(
                 document_id=document.id,
                 user_id=user_id,
                 filename=safe_name,
                 chunk_index=index,
-                content=content,
+                title=passage.title,
+                heading_path=passage.heading_path,
+                section_url=f"{safe_name}#{passage.anchor}" if passage.anchor else None,
+                content=passage.content,
                 embedding=vector,
             )
         )
@@ -88,16 +93,19 @@ def _check_document_limit(db: Session, user_id: str) -> None:
         raise DocuMindError(f"document limit reached ({limit}). Delete a document first.", status_code=409)
 
 
-def prepare_chunks(filename: str, data: bytes) -> tuple[str, list[str]]:
+def prepare_passages(embedder, filename: str, data: bytes) -> tuple[str, list[Passage]]:
     settings = get_settings()
     safe_name = validate_upload(filename, data, settings.max_upload_bytes)
     text = extract_text(safe_name, data)
-    chunks = chunk_text(text, settings.chunk_size, settings.chunk_overlap)
-    if not chunks:
+    if safe_name.lower().endswith(".md") and settings.markdown_chunking:
+        passages = split_markdown(text, embedder.count_tokens, embedder.max_tokens)
+    else:
+        passages = [Passage(chunk) for chunk in chunk_text(text, settings.chunk_size, settings.chunk_overlap)]
+    if not passages:
         raise DocuMindError("no text could be extracted from the document")
-    if len(chunks) > settings.max_chunks_per_document:
+    if len(passages) > settings.max_chunks_per_document:
         raise DocuMindError("document is too long to index")
-    return safe_name, chunks
+    return safe_name, passages
 
 
 def _decode_text(data: bytes) -> str:

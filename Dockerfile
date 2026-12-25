@@ -19,6 +19,8 @@ RUN useradd --uid 10001 --create-home app \
 USER app
 
 RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')"
+# Only used when RERANKER_ENABLED=true. About 90 MB, Apache-2.0.
+RUN python -c "from huggingface_hub import snapshot_download; snapshot_download('cross-encoder/ms-marco-MiniLM-L6-v2', revision='233902d25c440f23af6f7d6e94d2946bac0bee0a', allow_patterns=['*.json', '*.txt', 'model.safetensors'])"
 
 # The model is in the image, so startup does not need Hugging Face.
 ENV HF_HUB_OFFLINE=1

@@ -10,8 +10,13 @@ class HashingEmbedder:
     Production uses SentenceTransformerEmbedder instead.
     """
 
+    max_tokens = 254
+
     def __init__(self, dim: int = 384):
         self.dim = dim
+
+    def count_tokens(self, text: str) -> int:
+        return len(re.findall(r"\w+|[^\w\s]", text))
 
     def embed(self, texts: list[str]) -> list[list[float]]:
         return [self._one(text) for text in texts]
@@ -53,6 +58,14 @@ class SentenceTransformerEmbedder:
             if len(row) != self.dim:
                 raise ValueError(f"expected embedding dimension {self.dim}, got {len(row)}")
         return result
+
+    @property
+    def max_tokens(self) -> int:
+        """Longer text is cut by the model without an error. Two tokens are its own markers."""
+        return self._load().max_seq_length - 2
+
+    def count_tokens(self, text: str) -> int:
+        return len(self._load().tokenizer.encode(text, add_special_tokens=False, verbose=False))
 
     def warmup(self) -> None:
         self.embed(["warmup"])

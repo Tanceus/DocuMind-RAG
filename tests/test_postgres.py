@@ -18,11 +18,12 @@ from sqlalchemy.orm import sessionmaker
 
 from app.config import get_settings
 from app.database import Base
+from app.migrations import MIGRATIONS, downgrade, upgrade
 from app.models.tables import Chunk, Document, User
 from app.services.document_service import ingest_document
 from app.services.embedding_service import HashingEmbedder
 from app.services.knowledge_base import KNOWLEDGE_BASE_USER_ID, replace_knowledge_base
-from app.services.retrieval_service import rank_chunks, search
+from app.services.retrieval_service import rank_chunks, retrieve, search
 from app.utils.errors import DocuMindError
 from eval.support.score import load_chunk_map
 from tests.pdf_util import build_simple_pdf
@@ -48,6 +49,8 @@ def pg():
     try:
         # checkfirst would find existing tables in public and leave the temporary schema empty.
         Base.metadata.create_all(engine, checkfirst=False)
+        with engine.begin() as connection:
+            upgrade(connection)
         with sessionmaker(bind=engine, expire_on_commit=False)() as session:
             yield session
     finally:
@@ -141,3 +144,58 @@ def test_shared_pages_are_searchable_but_hidden_from_users(pg, embedder):
     assert [hit.filename for hit in search(pg, KNOWLEDGE_BASE_USER_ID, vector, 10)] == ["tutorial/cors.md"]
     assert search(pg, user.id, vector, 10) == []
     assert load_chunk_map(pg, {"tutorial/cors.md": page}) == {("tutorial/cors.md", 0): {"tutorial/cors.md#cors"}}
+
+
+def test_migrations_keep_old_rows_and_can_be_undone(pg, embedder):
+    user = User(email="old@example.com", password_hash="x")
+    pg.add(user)
+    pg.commit()
+    ingest_document(pg, embedder, user.id, "handbook.txt", HANDBOOK)
+    first = MIGRATIONS[0][0]
+
+    def state():
+        columns = pg.execute(text("SELECT * FROM chunks LIMIT 0")).keys()
+        rows = pg.execute(text("SELECT content, embedding::text FROM chunks ORDER BY id")).all()
+        return set(columns), rows
+
+    new_columns, rows = state()
+    pg.commit()
+    connection = pg.connection()
+    assert downgrade(connection, first)
+    old_columns, old_rows = state()
+    assert {"title", "heading_path", "section_url", "search_vector"} <= new_columns - old_columns
+    assert old_rows == rows
+    assert downgrade(connection, first) == []
+
+    assert upgrade(connection) == [name for name, _, _ in MIGRATIONS]
+    assert upgrade(connection) == []
+    assert state() == (new_columns, rows)
+    pg.commit()
+    vector = embedder.embed(["refund window"])[0]
+    assert "refund" in search(pg, user.id, vector, 4)[0].content
+    with pytest.raises(ValueError, match="unknown migration"):
+        downgrade(pg.connection(), "nope")
+
+
+def test_keyword_search_uses_the_index_and_stays_inside_one_account(pg, embedder):
+    ids = []
+    for name in ("one", "two"):
+        user = User(email=f"{name}@example.com", password_hash="x")
+        pg.add(user)
+        pg.commit()
+        ids.append(user.id)
+        ingest_document(pg, embedder, user.id, f"{name}.md", b"# Lifespan\n\nSet response_model in main.py for " + name.encode())
+    query = "how do I use `response_model` & main.py | ':*"
+    vector = embedder.embed([query])[0]
+    for mode in ("keyword", "hybrid"):
+        assert [hit.filename for hit in retrieve(pg, ids[0], query, vector, 10, mode)] == ["one.md"]
+    # The heading is searched too, and a question with only common words finds nothing.
+    assert retrieve(pg, ids[0], "lifespans", vector, 10, "keyword")[0].section_url == "one.md#lifespan"
+    assert retrieve(pg, ids[0], "what is the", vector, 10, "keyword") == []
+
+    pg.execute(text("SET LOCAL enable_seqscan = off"))
+    pg.execute(text("DROP INDEX ix_chunks_user_id"))
+    where = "user_id = :user AND search_vector @@ to_tsquery('english', 'lifespan')"
+    plan = "\n".join(pg.scalars(text(f"EXPLAIN SELECT id FROM chunks WHERE {where}"), {"user": ids[0]}))
+    pg.rollback()
+    assert "ix_chunks_search_vector" in plan

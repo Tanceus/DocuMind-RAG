@@ -5,6 +5,7 @@
 Needs the loaded knowledge base and the raw posts in data/. It calls the same
 search and answer code as the API, without HTTP, so the chat limits do not apply.
 The unseen set stays closed unless --final is given and the lock matches.
+--provisional also scores unreviewed development labels, and saves outside Git.
 
 Section hit: a retrieved chunk shares at least 100 characters with a correct section
 (or all of the chunk or section, if that is shorter).
@@ -28,12 +29,16 @@ from app.config import get_settings
 from app.models.tables import Chunk
 from app.services.knowledge_base import KNOWLEDGE_BASE_USER_ID
 from app.services.llm_service import ABSTAIN_MESSAGE, ExtractiveLLM
-from app.services.retrieval_service import search
-from eval.support.corpus import SOURCE, load_pages, page_sections
+from app.services.retrieval_service import find_chunks
+from app.services.rerank_service import build_reranker
+from app.services.support_service import confidence, decide
+from eval.support.corpus import DATA, SOURCE, load_pages, page_sections
 from eval.support.questions import load_questions, load_raw, question_text, text_hash
 from eval.support.review import check_lock
 
 RESULTS_DIR = Path(__file__).with_name("results")
+PROVISIONAL_DIR = DATA / "provisional"  # Ignored by Git.
+PROVISIONAL_LABEL = "PROVISIONAL - labels not reviewed"
 REVIEWED = ("accepted", "fixed")
 DEPTH = 10
 MIN_OVERLAP = 100
@@ -89,7 +94,11 @@ def load_chunk_map(db, pages: dict[str, str]) -> dict[tuple[str, int], set[str]]
     }
 
 
-def select_questions(questions: list[dict], split: str, final: bool) -> list[dict]:
+def select_questions(questions: list[dict], split: str, final: bool, provisional: bool = False) -> list[dict]:
+    if provisional and (split != "dev" or final):
+        raise SystemExit("Provisional scoring is only for the development set.")
+    if provisional:
+        return [q for q in questions if q["split"] == "dev" and q["status"] != "rejected"]
     if split == "unseen":
         if not final:
             raise SystemExit("The unseen set is only for the final run in Stage 7.")
@@ -108,22 +117,25 @@ def outcome(expected: str, answered: bool, quote_is_correct: bool) -> str:
     return "answered_correctly" if quote_is_correct else "wrongly_answered"
 
 
-def score_question(db, question: dict, text: str, embedder, llm, top_k: int, chunk_map: dict) -> dict:
+def score_question(db, question: dict, text: str, embedder, llm, settings, chunk_map: dict, reranker=None) -> dict:
+    """With llm=None, the support service decides instead of the chat answerer."""
     started = time.perf_counter()
-    vector = embedder.embed([text])[0]
-    hits = search(db, KNOWLEDGE_BASE_USER_ID, vector, DEPTH)
-    answer = llm.generate(text, hits[:top_k], history=[])
+    hits = find_chunks(db, KNOWLEDGE_BASE_USER_ID, text, DEPTH, embedder, settings, reranker)
+    if llm is None:
+        answered = decide(hits, settings).decision == "answer"
+    else:
+        answered = ABSTAIN_MESSAGE not in llm.generate(text, hits[: settings.top_k], history=[])
     elapsed = (time.perf_counter() - started) * 1000
     correct = set(question["sections"])
     rank = next(
         (place for place, hit in enumerate(hits, 1) if chunk_map[hit.filename, hit.chunk_index] & correct), None
     )
-    answered = ABSTAIN_MESSAGE not in answer
     return {
         "id": question["id"],
         "expected": question["expected"],
         "first_correct_rank": rank,
         "outcome": outcome(question["expected"], answered, rank == 1),
+        "confidence": round(confidence(hits[0]), 4) if hits else None,
         "top_score": round(hits[0].score, 4) if hits else None,
         "ms": round(elapsed, 1),
     }
@@ -197,13 +209,16 @@ def main() -> None:
     parser.add_argument("--name", required=True, help="saved as eval/support/results/NAME.json")
     parser.add_argument("--split", choices=("dev", "unseen"), default="dev")
     parser.add_argument("--final", action="store_true", help="open the unseen set, once, in Stage 7")
+    parser.add_argument("--provisional", action="store_true", help="development only: include unreviewed labels")
+    parser.add_argument("--answerer", choices=("chat", "support"), default="chat", help="chat: the first version")
     args = parser.parse_args()
 
-    target = RESULTS_DIR / f"{args.name}.json"
+    directory = PROVISIONAL_DIR if args.provisional else RESULTS_DIR
+    target = directory / f"{args.name}.json"
     if target.exists():
         raise SystemExit(f"{target.name} already exists. Choose another name.")
     questions = load_questions()
-    chosen = select_questions(questions, args.split, args.final)
+    chosen = select_questions(questions, args.split, args.final, args.provisional)
     raw = load_raw()
     changed = [q["id"] for q in chosen if q["id"] not in raw or text_hash(raw[q["id"]]) != q["text_hash"]]
     if changed:
@@ -211,18 +226,22 @@ def main() -> None:
 
     settings = get_settings()
     embedder = build_embedder(settings)
-    llm = ExtractiveLLM()
+    reranker = build_reranker(settings)
+    llm = ExtractiveLLM() if args.answerer == "chat" else None
     embedder.embed(["warm up"])
     with SessionLocal() as db:
         chunk_map = load_chunk_map(db, load_pages())
-        search(db, KNOWLEDGE_BASE_USER_ID, embedder.embed(["warm up"])[0], DEPTH)
+        warm = find_chunks(db, KNOWLEDGE_BASE_USER_ID, "warm up", DEPTH, embedder, settings, reranker)
+        if reranker and warm[0].rerank_score is None:
+            raise SystemExit("The reranker did not run, so this would not measure it.")
         cases = [
             score_question(
-                db, q, question_text(raw[q["id"]]["title"], raw[q["id"]]["body"]), embedder, llm, settings.top_k, chunk_map
+                db, q, question_text(raw[q["id"]]["title"], raw[q["id"]]["body"]), embedder, llm, settings, chunk_map, reranker
             )
             for q in chosen
         ]
     report = {
+        "labels": PROVISIONAL_LABEL if args.provisional else "reviewed",
         "name": args.name,
         "split": args.split,
         "docs_commit": SOURCE["commit"],
@@ -230,17 +249,22 @@ def main() -> None:
         "unreviewed_not_scored": sum(q["split"] == args.split and q["status"] == "unreviewed" for q in questions),
         "settings": {
             "embedding": settings.embedding_backend,
+            "markdown_chunking": settings.markdown_chunking,
+            "retrieval_mode": settings.retrieval_mode,
+            "reranker": settings.reranker_model if reranker else None,
             "chunk_size": settings.chunk_size,
             "chunk_overlap": settings.chunk_overlap,
             "chunks": len(chunk_map),
             "top_k": settings.top_k,
-            "answerer": llm.name,
+            "answerer": args.answerer,
+            "support_limit": (settings.support_min_rerank if reranker else settings.support_min_similarity) if llm is None else None,
         },
         "summary": summarize(cases),
         "cases": cases,
     }
-    RESULTS_DIR.mkdir(exist_ok=True)
+    directory.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(f"== {args.name}: {report['labels']} ==")
     print_summary(report["summary"])
 
 

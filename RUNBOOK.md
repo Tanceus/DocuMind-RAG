@@ -155,6 +155,14 @@ Interactive docs: http://127.0.0.1:8095/docs
 
 ## 8. Debugging
 
+**Undo a schema change.** Stop the API, undo the change, then start the older version. This version applies the change again when it starts. Documents and vectors are kept.
+
+```powershell
+docker compose stop api
+docker compose run --rm api python -m scripts.migrate
+docker compose run --rm api python -m scripts.migrate --down 0001_chunk_sections
+```
+
 **Port already in use.** `netstat -ano | findstr ":8000"` shows the listener. Start Compose with `$env:API_PORT="8095"` before `docker compose up -d`. Postgres and Redis are not published, so they do not collide with local 5432 or 6379.
 
 **Docker not running.** `docker version` fails with a daemon error. Start Docker Desktop and retry `docker compose ps`.

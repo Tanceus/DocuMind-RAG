@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from app.utils.chunking import normalize_text
+from app.utils.markdown import parse_headings
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data" / "support"
@@ -32,8 +33,6 @@ EXCLUDED = {
 EXCLUDED_DIRS = ("reference/",)
 
 _INCLUDE = re.compile(r"^(?P<indent>[ \t]*)\{\*\s*(?P<path>\S+)(?P<options>[^}]*)\*\}[ \t]*$", re.M)
-_HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*(?:\{\s*#([\w-]+)\s*\})?\s*$")
-_FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
 
 
 @dataclass(frozen=True)
@@ -83,34 +82,21 @@ def expand_includes(text: str, files: dict[str, str]) -> str:
     return _INCLUDE.sub(replace, text)
 
 
-def load_pages(directory: Path = DOCS_DIR) -> dict[str, str]:
-    """Page path -> text, cleaned the same way ingestion cleans it so offsets match."""
+def load_pages(directory: Path = DOCS_DIR, clean: bool = True) -> dict[str, str]:
+    """Page path -> text. clean=False keeps the indentation of example code."""
     if not directory.is_dir():
         raise SystemExit("The FastAPI docs are missing. Run: python -m eval.support.corpus")
     return {
-        path.relative_to(directory).as_posix(): normalize_text(path.read_text(encoding="utf-8"))
+        path.relative_to(directory).as_posix(): (normalize_text if clean else str)(path.read_text(encoding="utf-8"))
         for path in sorted(directory.rglob("*.md"))
     }
 
 
 def page_sections(page: str, text: str) -> list[Section]:
     """Each heading with the text up to the next heading of any level."""
-    found: list[tuple[str, str, int]] = []
-    fence = None
-    offset = 0
-    for line in text.split("\n"):
-        marker = _FENCE.match(line)
-        if marker and fence is None:
-            fence = marker[1]
-        elif marker and line.strip().startswith(fence) and not line.strip().strip(fence[0]):
-            fence = None
-        elif fence is None and (heading := _HEADING.match(line)):
-            title = heading[2]
-            anchor = heading[3] or re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
-            found.append((anchor, title, offset))
-        offset += len(line) + 1
-    ends = [start for _, _, start in found[1:]] + [len(text)]
-    return [Section(page, anchor, title, start, end) for (anchor, title, start), end in zip(found, ends)]
+    headings = parse_headings(text)
+    ends = [heading.start for heading in headings[1:]] + [len(text)]
+    return [Section(page, h.anchor, h.title, h.start, end) for h, end in zip(headings, ends)]
 
 
 def extract(archive: bytes) -> tuple[dict[str, str], str]:

@@ -1,4 +1,5 @@
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -25,7 +26,24 @@ class Settings(BaseSettings):
 
     chunk_size: int = 500
     chunk_overlap: int = 80
+    # Split Markdown by heading. False uses the plain text chunks above for it too.
+    markdown_chunking: bool = True
     top_k: int = 4
+    # "vector" compares meaning, "keyword" compares words, "hybrid" combines both rankings.
+    retrieval_mode: Literal["vector", "keyword", "hybrid"] = "vector"
+    # Reorder the best search results with a second, slower CPU model.
+    reranker_enabled: bool = False
+    reranker_model: str = "cross-encoder/ms-marco-MiniLM-L6-v2"
+    reranker_revision: str = "233902d25c440f23af6f7d6e94d2946bac0bee0a"
+    rerank_candidates: int = Field(default=20, ge=1, le=50)
+    # A support question is handed over if its best passage scores less than this.
+    # The first is for cosine similarity. The second is used when the reranker ran.
+    support_min_similarity: float = 0.6
+    support_min_rerank: float = 0.5
+    support_timeout_seconds: float = Field(default=20, gt=0)
+    support_max_parallel: int = Field(default=2, ge=1)
+    # Lets the LLM below word the support answers. The question is then sent to it.
+    support_llm_enabled: bool = False
     max_upload_bytes: int = 5 * 1024 * 1024
     max_query_chars: int = 2000
     max_chunks_per_document: int = 400
@@ -45,9 +63,12 @@ class Settings(BaseSettings):
     rate_limit_upload: str = "10/3600"
     rate_limit_search: str = "30/60"
     rate_limit_chat: str = "15/60"
+    rate_limit_support: str = "30/60"
     # Days are counted in UTC.
     daily_chats_per_user: int = 50
     daily_chats_total: int = 500
+    daily_support_per_user: int = 500
+    daily_support_total: int = 1000
 
     testing: bool = False
     init_db_on_startup: bool = True

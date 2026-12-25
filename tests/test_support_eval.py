@@ -5,6 +5,7 @@ import re
 
 import pytest
 
+from app.config import get_settings
 from app.services.embedding_service import HashingEmbedder
 from app.services.knowledge_base import replace_knowledge_base
 from app.services.llm_service import ExtractiveLLM
@@ -92,14 +93,15 @@ def test_outcomes(expected, answered, correct, result):
 
 
 def test_a_question_is_scored_against_the_shared_pages(db):
+    # Works for both chunkers: sections are found from the text, not from stored headings.
     embedder = HashingEmbedder(384)
     replace_knowledge_base(db, embedder, {PAGE: TEXT})
     chunk_map = score.load_chunk_map(db, {PAGE: TEXT})
     text = "CORSMiddleware allow frontend origin"
-    case = score.score_question(db, question(), text, embedder, ExtractiveLLM(), 4, chunk_map)
+    case = score.score_question(db, question(), text, embedder, ExtractiveLLM(), get_settings(), chunk_map)
     assert (case["first_correct_rank"], case["outcome"]) == (1, "answered_correctly")
     elsewhere = question(sections=["tutorial/testing.md#testing"])
-    case = score.score_question(db, elsewhere, text, embedder, ExtractiveLLM(), 4, chunk_map)
+    case = score.score_question(db, elsewhere, text, embedder, ExtractiveLLM(), get_settings(), chunk_map)
     assert (case["first_correct_rank"], case["outcome"]) == (None, "wrongly_answered")
     with pytest.raises(SystemExit, match="does not match"):
         score.load_chunk_map(db, {PAGE: TEXT, "other.md": "Other"})
@@ -131,6 +133,15 @@ def test_only_reviewed_questions_are_scored():
     assert [q["id"] for q in score.select_questions(questions, "dev", False)] == ["discussion-1", "discussion-4"]
     with pytest.raises(SystemExit, match="No reviewed"):
         score.select_questions(questions[1:3], "dev", False)
+
+
+def test_provisional_scoring_never_opens_the_unseen_set():
+    questions = [question(1, status="unreviewed"), question(2, status="rejected"), question(3, split="unseen")]
+    assert [q["id"] for q in score.select_questions(questions, "dev", False, provisional=True)] == ["discussion-1"]
+    for split, final in [("unseen", False), ("unseen", True), ("dev", True)]:
+        with pytest.raises(SystemExit, match="only for the development set"):
+            score.select_questions(questions, split, final, provisional=True)
+    assert "data" in score.PROVISIONAL_DIR.parts
 
 
 def test_the_unseen_set_needs_the_final_flag_and_an_unchanged_lock(tmp_path, monkeypatch):

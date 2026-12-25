@@ -57,6 +57,10 @@ class Chunk(Base):
     user_id: Mapped[str] = mapped_column(String(36), index=True, nullable=False)
     filename: Mapped[str] = mapped_column(String(200), nullable=False)
     chunk_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Set for Markdown. A change to these columns also needs an entry in app/migrations.py.
+    title: Mapped[str | None] = mapped_column(Text)
+    heading_path: Mapped[str | None] = mapped_column(Text)
+    section_url: Mapped[str | None] = mapped_column(Text)
     content: Mapped[str] = mapped_column(Text, nullable=False)
     embedding: Mapped[list[float]] = mapped_column(Vector(get_settings().embedding_dim), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)

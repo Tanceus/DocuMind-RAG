@@ -8,6 +8,7 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from pgvector.sqlalchemy import Vector
 
 from app.config import get_settings
+from app.migrations import upgrade
 
 logger_name = "documind"
 
@@ -53,6 +54,9 @@ def init_db() -> None:
         with engine.begin() as connection:
             connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
     Base.metadata.create_all(bind=engine)
+    if engine.dialect.name == "postgresql":
+        with engine.begin() as connection:
+            upgrade(connection)
 
 
 def init_db_with_retry(attempts: int = 10, delay_seconds: float = 2.0) -> None:

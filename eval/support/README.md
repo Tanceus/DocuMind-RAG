@@ -41,6 +41,15 @@ docker compose run --rm --user root -v ./data:/app/data:ro -v ./eval:/app/eval a
 
 `load_knowledge_base --remove` deletes the shared pages again. They belong to a reserved account that nobody can log in to. Users do not see them, and upload quotas do not change.
 
+Compare methods by adding settings to the last command, for example `-e RETRIEVAL_MODE=hybrid` or `-e RERANKER_ENABLED=true` before `api`. To compare chunkers, load the docs with `-e MARKDOWN_CHUNKING=false` and score them with the same setting.
+
+```bash
+python -m eval.support.score --name NAME --answerer support   # the support endpoint's decision instead of the chat's
+python -m eval.support.tradeoff eval/support/results/NAME.json # correct answers against wrong ones for each limit
+```
+
+`--provisional` also scores unreviewed development labels. It saves in `data/`, never opens the unseen set, and is only for checking that the code works.
+
 ## What is measured
 
 | Score | Meaning |

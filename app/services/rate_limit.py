@@ -80,19 +80,23 @@ def _check(request: Request, scope: str, key: str) -> None:
 DAY = 86400
 
 
-def _daily_chat_cap(request: Request, user: User = Depends(get_current_user)) -> None:
-    settings = get_settings()
-    limiter = request.app.state.limiter
-    # The user's own cap comes first, so a capped user cannot use up everyone's.
-    wait = limiter.hit("chat-day", f"user:{user.id}", settings.daily_chats_per_user, DAY)
-    if wait is not None:
-        raise LimitError("You have reached the daily chat limit. Try again tomorrow.", wait)
-    wait = limiter.hit("chat-day", "total", settings.daily_chats_total, DAY)
-    if wait is not None:
-        raise LimitError("This service has reached its daily chat limit. Try again tomorrow.", wait)
+def _daily_cap(name: str, settings_prefix: str):
+    def dependency(request: Request, user: User = Depends(get_current_user)) -> None:
+        settings = get_settings()
+        limiter = request.app.state.limiter
+        # The user's own cap comes first, so a capped user cannot use up everyone's.
+        wait = limiter.hit(f"{name}-day", f"user:{user.id}", getattr(settings, f"{settings_prefix}_per_user"), DAY)
+        if wait is not None:
+            raise LimitError(f"You have reached the daily {name} limit. Try again tomorrow.", wait)
+        wait = limiter.hit(f"{name}-day", "total", getattr(settings, f"{settings_prefix}_total"), DAY)
+        if wait is not None:
+            raise LimitError(f"This service has reached its daily {name} limit. Try again tomorrow.", wait)
+
+    return Depends(dependency)
 
 
-daily_chat_cap = Depends(_daily_chat_cap)
+daily_chat_cap = _daily_cap("chat", "daily_chats")
+daily_support_cap = _daily_cap("support", "daily_support")
 
 
 def _client_host(request: Request) -> str:

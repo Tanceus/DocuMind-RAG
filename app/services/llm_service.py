@@ -98,15 +98,18 @@ class ExtractiveLLM:
 class OpenAICompatibleLLM:
     name = "openai"
 
-    def __init__(self, base_url: str, api_key: str, model: str, max_tokens: int = 500, client: httpx.Client | None = None):
+    def __init__(self, base_url: str, api_key: str, model: str, max_tokens: int = 500, client: httpx.Client | None = None, timeout: float = 60):
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self.model = model
         self.max_tokens = max_tokens
-        self.client = client or httpx.Client(timeout=60)
+        self.client = client or httpx.Client(timeout=timeout)
 
     def generate(self, question: str, hits: list[RetrievedChunk], history: list[dict]) -> str:
         system, user = build_prompt(question, hits, history[-6:])
+        return self.complete(system, user)
+
+    def complete(self, system: str, user: str) -> str:
         payload = {
             "model": self.model,
             "temperature": 0,
@@ -130,6 +133,21 @@ class OpenAICompatibleLLM:
         except Exception as exc:
             logger.warning("language model request failed: %s", exc)
             raise DocuMindError("language model request failed", status_code=502) from exc
+
+
+def build_support_model(settings) -> OpenAICompatibleLLM | None:
+    """Off unless SUPPORT_LLM_ENABLED is set, even if the chat uses a language model."""
+    if not settings.support_llm_enabled:
+        return None
+    if not settings.llm_api_key.strip():
+        raise RuntimeError("SUPPORT_LLM_ENABLED=true needs LLM_API_KEY.")
+    return OpenAICompatibleLLM(
+        settings.llm_api_base,
+        settings.llm_api_key,
+        settings.llm_model,
+        settings.llm_max_tokens,
+        timeout=settings.support_timeout_seconds,
+    )
 
 
 def build_llm(settings):
