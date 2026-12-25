@@ -69,7 +69,7 @@ def test_slow_work_times_out_and_keeps_its_place(client, auth_header, monkeypatc
             return hand_over("low_confidence")
 
     slow = Slow(None, None, settings, None)
-    monkeypatch.setattr(client.app.state, "support", slow)
+    client.app.state.support = slow
     late = client.post("/support/answer", headers=auth_header, json=QUESTION)
     assert (late.status_code, late.json()["detail"]) == (504, "The answer took too long.")
     busy = client.post("/support/answer", headers=auth_header, json=QUESTION)

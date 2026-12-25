@@ -33,7 +33,8 @@ async def lifespan(app: FastAPI):
     for scope in ("register", "login", "upload", "search", "chat", "support"):
         parse_limit(getattr(settings, f"rate_limit_{scope}"))  # Fail at startup, not on a request.
     app.state.rag = RagService(embedder, build_llm(settings), app.state.cache, settings, reranker)
-    app.state.support = SupportService(embedder, reranker, settings, SessionLocal, build_support_model(settings))
+    support_service = SupportService(embedder, reranker, settings, SessionLocal, build_support_model(settings))
+    app.state.support = support_service
     if settings.init_db_on_startup:
         init_db_with_retry()
     if settings.embedding_backend == "sentence_transformers":
@@ -41,7 +42,7 @@ async def lifespan(app: FastAPI):
     if reranker:
         reranker.warmup()
     yield
-    app.state.support.close()
+    support_service.close()
 
 
 def create_app() -> FastAPI:
