@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     reranker_model: str = "cross-encoder/ms-marco-MiniLM-L6-v2"
     reranker_revision: str = "233902d25c440f23af6f7d6e94d2946bac0bee0a"
     rerank_candidates: int = Field(default=20, ge=1, le=50)
+    # A support question is handed over if its best passage scores less than this.
+    # The first is for cosine similarity. The second is used when the reranker ran.
+    support_min_similarity: float = 0.6
+    support_min_rerank: float = 0.5
     max_upload_bytes: int = 5 * 1024 * 1024
     max_query_chars: int = 2000
     max_chunks_per_document: int = 400

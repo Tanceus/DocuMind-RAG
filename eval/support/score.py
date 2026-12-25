@@ -31,6 +31,7 @@ from app.services.knowledge_base import KNOWLEDGE_BASE_USER_ID
 from app.services.llm_service import ABSTAIN_MESSAGE, ExtractiveLLM
 from app.services.retrieval_service import find_chunks
 from app.services.rerank_service import build_reranker
+from app.services.support_service import confidence, decide
 from eval.support.corpus import DATA, SOURCE, load_pages, page_sections
 from eval.support.questions import load_questions, load_raw, question_text, text_hash
 from eval.support.review import check_lock
@@ -117,22 +118,25 @@ def outcome(expected: str, answered: bool, quote_is_correct: bool) -> str:
 
 
 def score_question(db, question: dict, text: str, embedder, llm, settings, chunk_map: dict, reranker=None) -> dict:
+    """With llm=None, the support service decides instead of the chat answerer."""
     started = time.perf_counter()
     hits = find_chunks(db, KNOWLEDGE_BASE_USER_ID, text, DEPTH, embedder, settings, reranker)
-    answer = llm.generate(text, hits[: settings.top_k], history=[])
+    if llm is None:
+        answered = decide(hits, settings).decision == "answer"
+    else:
+        answered = ABSTAIN_MESSAGE not in llm.generate(text, hits[: settings.top_k], history=[])
     elapsed = (time.perf_counter() - started) * 1000
     correct = set(question["sections"])
     rank = next(
         (place for place, hit in enumerate(hits, 1) if chunk_map[hit.filename, hit.chunk_index] & correct), None
     )
-    answered = ABSTAIN_MESSAGE not in answer
     return {
         "id": question["id"],
         "expected": question["expected"],
         "first_correct_rank": rank,
         "outcome": outcome(question["expected"], answered, rank == 1),
+        "confidence": round(confidence(hits[0]), 4) if hits else None,
         "top_score": round(hits[0].score, 4) if hits else None,
-        "top_rerank": round(hits[0].rerank_score, 4) if hits and hits[0].rerank_score is not None else None,
         "ms": round(elapsed, 1),
     }
 
@@ -206,6 +210,7 @@ def main() -> None:
     parser.add_argument("--split", choices=("dev", "unseen"), default="dev")
     parser.add_argument("--final", action="store_true", help="open the unseen set, once, in Stage 7")
     parser.add_argument("--provisional", action="store_true", help="development only: include unreviewed labels")
+    parser.add_argument("--answerer", choices=("chat", "support"), default="chat", help="chat: the first version")
     args = parser.parse_args()
 
     directory = PROVISIONAL_DIR if args.provisional else RESULTS_DIR
@@ -222,7 +227,7 @@ def main() -> None:
     settings = get_settings()
     embedder = build_embedder(settings)
     reranker = build_reranker(settings)
-    llm = ExtractiveLLM()
+    llm = ExtractiveLLM() if args.answerer == "chat" else None
     embedder.embed(["warm up"])
     with SessionLocal() as db:
         chunk_map = load_chunk_map(db, load_pages())
@@ -251,7 +256,8 @@ def main() -> None:
             "chunk_overlap": settings.chunk_overlap,
             "chunks": len(chunk_map),
             "top_k": settings.top_k,
-            "answerer": llm.name,
+            "answerer": args.answerer,
+            "support_limit": (settings.support_min_rerank if reranker else settings.support_min_similarity) if llm is None else None,
         },
         "summary": summarize(cases),
         "cases": cases,
