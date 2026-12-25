@@ -71,6 +71,11 @@ def test_headings_inside_code_are_ignored_and_offsets_are_right():
     assert all(PAGE[h.start] == "#" for h in headings)
 
 
+def test_an_anchor_cannot_carry_another_link():
+    [heading] = parse_headings("# Title { #x](https://evil.example) }")
+    assert re.fullmatch(r"[a-z0-9-]+", heading.anchor)
+
+
 def test_a_markdown_upload_stores_its_headings(client, auth_header, db):
     files = {"file": ("guide.md", PAGE.encode(), "text/markdown")}
     response = client.post("/documents", headers=auth_header, files=files)

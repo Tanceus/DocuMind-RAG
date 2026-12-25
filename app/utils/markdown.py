@@ -7,7 +7,8 @@ from dataclasses import dataclass
 # Tokens kept free for the heading path, so long headings cannot crowd out the text.
 MAX_HEADING_SHARE = 4
 
-_HEADING = re.compile(r"^(#{1,6})[ \t]+(.+?)(?:[ \t]*\{[ \t]*#([^}\s]+)[ \t]*\})?[ \t]*#*[ \t]*$")
+# An anchor becomes part of a link, so only letters, digits, "_" and "-" are accepted.
+_HEADING = re.compile(r"^(#{1,6})[ \t]+(.+?)(?:[ \t]*\{[ \t]*#([\w-]+)[ \t]*\})?[ \t]*#*[ \t]*$")
 _FENCE = re.compile(r"^[ \t]*(`{3,}|~{3,})")
 
 
