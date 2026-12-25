@@ -1,0 +1,9 @@
+{
+  "repository": "fastapi/fastapi",
+  "release": "0.168.4",
+  "commit": "2d6a88492474311028f2e5d98b7995a6b3b7f114",
+  "commit_date": "2026-12-21T14:33:44Z",
+  "license": "MIT, Copyright (c) 2018 Sebastián Ramírez",
+  "docs_path": "docs/en/docs",
+  "site": "https://fastapi.tiangolo.com/"
+}

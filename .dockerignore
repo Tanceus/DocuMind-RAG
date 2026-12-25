@@ -10,3 +10,4 @@ venv
 .cache
 frontend
 agent-transcripts
+data

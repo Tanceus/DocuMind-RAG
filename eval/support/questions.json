@@ -1,0 +1,2064 @@
+[
+  {
+    "id": "discussion-10724",
+    "url": "https://github.com/fastapi/fastapi/discussions/10724",
+    "created_at": "2023-11-27T16:18:36Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "tutorial/query-params-str-validations.md#query-parameter-list-multiple-values"
+    ],
+    "summary": "Repeated query parameter returns only the last value",
+    "reference": "Declare the parameter as a list with Query() to receive every value.",
+    "text_hash": "dbb77250e08bd4b6",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-10748",
+    "url": "https://github.com/fastapi/fastapi/discussions/10748",
+    "created_at": "2023-12-03T11:48:29Z",
+    "split": "dev",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Setting openapi_version does not change the generated schema",
+    "reference": "The docs name the parameter but do not explain this limit.",
+    "text_hash": "eb2c2e36047e4e7a",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-10874",
+    "url": "https://github.com/fastapi/fastapi/discussions/10874",
+    "created_at": "2024-01-02T11:26:30Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "tutorial/sql-databases.md#create-an-engine",
+      "tutorial/sql-databases.md#create-a-session-dependency"
+    ],
+    "summary": "Share one database engine across the app",
+    "reference": "Create a single engine object for all the code and give each request its own session from a dependency.",
+    "text_hash": "fd50574051d113a2",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-10942",
+    "url": "https://github.com/fastapi/fastapi/discussions/10942",
+    "created_at": "2024-01-12T03:25:22Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "tutorial/path-params.md#order-matters"
+    ],
+    "summary": "Fixed path is handled by the endpoint with a path parameter",
+    "reference": "Path operations are matched in order, so declare the fixed path before the one with a parameter.",
+    "text_hash": "1c951f307794326c",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-10975",
+    "url": "https://github.com/fastapi/fastapi/discussions/10975",
+    "created_at": "2024-01-16T07:28:56Z",
+    "split": "dev",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Test waits for background tasks to finish",
+    "reference": "The docs do not explain how the test client runs background tasks.",
+    "text_hash": "179df6d211b7990c",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11002",
+    "url": "https://github.com/fastapi/fastapi/discussions/11002",
+    "created_at": "2024-01-22T07:36:08Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "advanced/response-change-status-code.md#use-a-response-parameter",
+      "advanced/additional-responses.md#additional-response-with-model"
+    ],
+    "summary": "Return 202 while processing, and document it",
+    "reference": "Set status_code on a Response parameter, and declare the extra status code in responses.",
+    "text_hash": "ab0d3b8f11ba7de9",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11046",
+    "url": "https://github.com/fastapi/fastapi/discussions/11046",
+    "created_at": "2024-01-29T13:22:06Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "tutorial/body-multiple-params.md#multiple-body-parameters",
+      "tutorial/body-multiple-params.md#embed-a-single-body-parameter"
+    ],
+    "summary": "Body model must be nested once another body value is added",
+    "reference": "With more than one body parameter, FastAPI uses the parameter names as keys in the JSON body.",
+    "text_hash": "bc5ad65ede2be60b",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11065",
+    "url": "https://github.com/fastapi/fastapi/discussions/11065",
+    "created_at": "2024-01-31T18:35:33Z",
+    "split": "dev",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Share one vLLM model between workers for many users",
+    "reference": "Depends on vLLM and GPU serving, not covered by the docs.",
+    "text_hash": "ff635313a70a5d2a",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11088",
+    "url": "https://github.com/fastapi/fastapi/discussions/11088",
+    "created_at": "2024-02-04T01:34:21Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "advanced/sub-applications.md#mounting-a-fastapi-application",
+      "advanced/sub-applications.md#check-the-automatic-api-docs"
+    ],
+    "summary": "One OpenAPI schema for the main app and its mounted apps",
+    "reference": "Mounted apps are independent: each has its own OpenAPI schema and docs page.",
+    "text_hash": "50a96a83906d7894",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11136",
+    "url": "https://github.com/fastapi/fastapi/discussions/11136",
+    "created_at": "2024-02-13T10:27:08Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "tutorial/bigger-applications.md#include-an-apirouter-in-another"
+    ],
+    "summary": "Reuse the routes of one router in another",
+    "reference": "Include one APIRouter in another with include_router().",
+    "text_hash": "959f92e0de8d0db0",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11169",
+    "url": "https://github.com/fastapi/fastapi/discussions/11169",
+    "created_at": "2024-02-20T10:14:22Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "advanced/settings.md#creating-the-settings-only-once-with-lru-cache",
+      "advanced/settings.md#lru-cache-technical-details"
+    ],
+    "summary": "Changed .env values are not picked up while running",
+    "reference": "With lru_cache the settings object is created once and reused, so later changes to the file are not read.",
+    "text_hash": "6a6dfc158b96c547",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11204",
+    "url": "https://github.com/fastapi/fastapi/discussions/11204",
+    "created_at": "2024-02-27T00:22:57Z",
+    "split": "dev",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Measure the full time of a streaming response in middleware",
+    "reference": "The docs do not cover timing a stream in middleware.",
+    "text_hash": "e6e3aa005ea377dc",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11209",
+    "url": "https://github.com/fastapi/fastapi/discussions/11209",
+    "created_at": "2024-02-27T21:47:36Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "advanced/path-operation-advanced-configuration.md#exclude-from-openapi"
+    ],
+    "summary": "Hide one endpoint from the docs",
+    "reference": "Set include_in_schema=False in its decorator.",
+    "text_hash": "ea6e67640fcbe977",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11235",
+    "url": "https://github.com/fastapi/fastapi/discussions/11235",
+    "created_at": "2024-03-03T05:36:04Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "tutorial/background-tasks.md#background-tasks"
+    ],
+    "summary": "Background task does not start while the endpoint is still running",
+    "reference": "Background tasks run after the response is returned, not during the endpoint function.",
+    "text_hash": "2942c886b1227ac4",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11236",
+    "url": "https://github.com/fastapi/fastapi/discussions/11236",
+    "created_at": "2024-03-03T12:18:41Z",
+    "split": "dev",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Connect a third-party login provider with its SDK",
+    "reference": "Depends on another product's SDK.",
+    "text_hash": "60fd73040a36f75b",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11258",
+    "url": "https://github.com/fastapi/fastapi/discussions/11258",
+    "created_at": "2024-03-07T15:59:53Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "tutorial/middleware.md#create-a-middleware",
+      "tutorial/middleware.md#before-and-after-the-response"
+    ],
+    "summary": "Run code before and after every request",
+    "reference": "Use a middleware: code before call_next runs before the endpoint and code after it runs before the response is returned.",
+    "text_hash": "2ac546caaf698035",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11316",
+    "url": "https://github.com/fastapi/fastapi/discussions/11316",
+    "created_at": "2024-03-19T10:48:36Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "advanced/generate-clients.md#custom-generate-unique-id-function"
+    ],
+    "summary": "Generated names in the OpenAPI schema are too long",
+    "reference": "Pass your own generate_unique_id_function to FastAPI to control operation IDs and generated model names.",
+    "text_hash": "0506ea6120af1b53",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11332",
+    "url": "https://github.com/fastapi/fastapi/discussions/11332",
+    "created_at": "2024-03-21T16:01:06Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "tutorial/dependencies/sub-dependencies.md#using-the-same-dependency-multiple-times"
+    ],
+    "summary": "Is a dependency used twice in a request created twice",
+    "reference": "No. It is called once per request and its value is reused, unless you set use_cache=False.",
+    "text_hash": "0029031005c76742",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11340",
+    "url": "https://github.com/fastapi/fastapi/discussions/11340",
+    "created_at": "2024-03-24T17:11:35Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "advanced/websockets.md#create-a-websocket"
+    ],
+    "summary": "Simple WebSocket example is refused with 403",
+    "reference": "Declare the parameter with the WebSocket type, as in the docs example, and accept the connection.",
+    "text_hash": "328f9159e7756801",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11345",
+    "url": "https://github.com/fastapi/fastapi/discussions/11345",
+    "created_at": "2024-03-25T13:58:28Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "tutorial/security/oauth2-jwt.md#install-pyjwt"
+    ],
+    "summary": "Replacement for python-jose for JWT tokens",
+    "reference": "The docs now use PyJWT to create and verify JWT tokens.",
+    "text_hash": "650d8c96d54c9e33",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11375",
+    "url": "https://github.com/fastapi/fastapi/discussions/11375",
+    "created_at": "2024-03-30T06:18:52Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "advanced/lifespan.md#use-a-lifespan-context-manager"
+    ],
+    "summary": "Lifespan function gives a never-awaited error",
+    "reference": "Make it an async context manager with one yield: setup before the yield and cleanup after it.",
+    "text_hash": "fbdda846c0c1e63a",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11385",
+    "url": "https://github.com/fastapi/fastapi/discussions/11385",
+    "created_at": "2024-04-01T11:06:08Z",
+    "split": "dev",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Log shows 404 for favicon.ico",
+    "reference": "The docs do not cover favicon requests.",
+    "text_hash": "ffe07cd29bfaf3cd",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11409",
+    "url": "https://github.com/fastapi/fastapi/discussions/11409",
+    "created_at": "2024-04-04T11:04:23Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "tutorial/extra-models.md#union-or-anyof"
+    ],
+    "summary": "Declare more than one possible response model",
+    "reference": "Use a Union of the models as the response model or return type; OpenAPI shows it as anyOf.",
+    "text_hash": "cb6779bdae7ed1b1",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11444",
+    "url": "https://github.com/fastapi/fastapi/discussions/11444",
+    "created_at": "2024-04-16T07:57:31Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "advanced/advanced-dependencies.md#dependencies-with-yield-and-streamingresponse-technical-details"
+    ],
+    "summary": "Dependency cleanup runs before streaming ends",
+    "reference": "That was the behaviour before 0.118.0. Since then the exit code runs after the response is sent.",
+    "text_hash": "66b0f79136734ab5",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11473",
+    "url": "https://github.com/fastapi/fastapi/discussions/11473",
+    "created_at": "2024-04-20T01:10:16Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "advanced/path-operation-advanced-configuration.md#custom-openapi-path-operation-schema",
+      "advanced/path-operation-advanced-configuration.md#openapi-extra"
+    ],
+    "summary": "Read the raw request but still document the body schema",
+    "reference": "Use openapi_extra in the decorator to add the request body schema by hand.",
+    "text_hash": "d7c2b52a8b41d99b",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11502",
+    "url": "https://github.com/fastapi/fastapi/discussions/11502",
+    "created_at": "2024-04-30T04:00:59Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "tutorial/frontend.md#client-side-routing"
+    ],
+    "summary": "Refreshing a React route served by FastAPI gives 404",
+    "reference": "Serve the build with app.frontend() and fallback=\"index.html\" so browser navigation gets the app page.",
+    "text_hash": "9db17f64c68bdee3",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11510",
+    "url": "https://github.com/fastapi/fastapi/discussions/11510",
+    "created_at": "2024-05-01T14:07:32Z",
+    "split": "dev",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Library for server-side sessions",
+    "reference": "Asks for a third-party library that the docs do not name.",
+    "text_hash": "fed0ae06ca3f394c",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11527",
+    "url": "https://github.com/fastapi/fastapi/discussions/11527",
+    "created_at": "2024-05-03T10:45:58Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "tutorial/dependencies/dependencies-in-path-operation-decorators.md#return-values"
+    ],
+    "summary": "Value of a router-level dependency is not available",
+    "reference": "Dependencies in the decorator or router run, but their values are not used. Declare it as a function parameter to get the value.",
+    "text_hash": "0619cdbc94fa1869",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11540",
+    "url": "https://github.com/fastapi/fastapi/discussions/11540",
+    "created_at": "2024-05-06T14:25:25Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "fastapi-cli.md#fastapi-dev-with-path-or-with-entrypoint-cli-option",
+      "fastapi-cli.md#configure-the-app-entrypoint-in-pyproject-toml"
+    ],
+    "summary": "Give the CLI a module and app name as Uvicorn does",
+    "reference": "Use the --entrypoint option with module:app, or set the entrypoint in pyproject.toml.",
+    "text_hash": "25ef3d98a4a4e5e9",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11584",
+    "url": "https://github.com/fastapi/fastapi/discussions/11584",
+    "created_at": "2024-05-16T01:29:05Z",
+    "split": "dev",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Mock an external authentication decorator in tests",
+    "reference": "A Python patching problem with another library's decorator.",
+    "text_hash": "de0d953c5e82fd24",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11602",
+    "url": "https://github.com/fastapi/fastapi/discussions/11602",
+    "created_at": "2024-05-19T17:19:40Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "tutorial/request-forms.md#define-form-parameters",
+      "tutorial/request-forms.md#import-form"
+    ],
+    "summary": "Form fields appear as query parameters",
+    "reference": "Annotate each field with Form(); without it the values are read as query parameters.",
+    "text_hash": "fe359d4fcd515db8",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11619",
+    "url": "https://github.com/fastapi/fastapi/discussions/11619",
+    "created_at": "2024-05-21T17:08:56Z",
+    "split": "dev",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Hide request log lines in the terminal",
+    "reference": "The docs do not cover Uvicorn log levels.",
+    "text_hash": "2e18382e51dd4f59",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11621",
+    "url": "https://github.com/fastapi/fastapi/discussions/11621",
+    "created_at": "2024-05-22T01:22:52Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "advanced/websockets.md#install-websockets"
+    ],
+    "summary": "WebSocket connection is treated as normal HTTP",
+    "reference": "Install the websockets package in the environment that runs the server.",
+    "text_hash": "fa323a21ac3bf53d",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11769",
+    "url": "https://github.com/fastapi/fastapi/discussions/11769",
+    "created_at": "2024-06-27T18:40:39Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "advanced/path-operation-advanced-configuration.md#advanced-description-from-docstring"
+    ],
+    "summary": "Keep docstring text out of the API docs",
+    "reference": "Put a form feed (\\f) in the docstring; FastAPI leaves out everything after it.",
+    "text_hash": "2c32e7a7b027f788",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11773",
+    "url": "https://github.com/fastapi/fastapi/discussions/11773",
+    "created_at": "2024-06-28T01:42:25Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "tutorial/security/oauth2-jwt.md#install-pwdlib",
+      "tutorial/security/oauth2-jwt.md#hash-and-verify-the-passwords"
+    ],
+    "summary": "Replacement for passlib for password hashing",
+    "reference": "The docs now use pwdlib with Argon2 to hash and verify passwords.",
+    "text_hash": "837bf6be9bb41939",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11805",
+    "url": "https://github.com/fastapi/fastapi/discussions/11805",
+    "created_at": "2024-07-06T22:12:44Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "tutorial/sql-databases.md#create-a-session-dependency",
+      "tutorial/dependencies/sub-dependencies.md#second-dependency-dependable-and-dependant"
+    ],
+    "summary": "Use a database session inside the current-user dependency",
+    "reference": "Dependencies can depend on others, so declare the session dependency as a parameter of get_current_user.",
+    "text_hash": "5aed91172a5d3509",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11816",
+    "url": "https://github.com/fastapi/fastapi/discussions/11816",
+    "created_at": "2024-07-09T16:00:57Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "deployment/versions.md#about-versions",
+      "deployment/versions.md#about-fastapi-versions"
+    ],
+    "summary": "Is FastAPI ready for production while still version 0.x",
+    "reference": "It is used in production in many systems. Versions below 1.0 can have breaking changes, so pin the version.",
+    "text_hash": "fad4b9e302049987",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11847",
+    "url": "https://github.com/fastapi/fastapi/discussions/11847",
+    "created_at": "2024-07-15T17:27:02Z",
+    "split": "dev",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Detect in code whether dev or run mode is used",
+    "reference": "The docs do not describe a way to detect the mode.",
+    "text_hash": "4e29cf5e9214551f",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11857",
+    "url": "https://github.com/fastapi/fastapi/discussions/11857",
+    "created_at": "2024-07-17T06:34:05Z",
+    "split": "dev",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "HTTPException raised in middleware is not turned into a response",
+    "reference": "The docs do not explain exceptions raised inside middleware.",
+    "text_hash": "93a7c0586adc8460",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11882",
+    "url": "https://github.com/fastapi/fastapi/discussions/11882",
+    "created_at": "2024-07-24T16:50:16Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "advanced/additional-responses.md#additional-response-with-model"
+    ],
+    "summary": "Error responses raised in code are missing from OpenAPI",
+    "reference": "Declare them with the responses parameter, giving the status code and a model.",
+    "text_hash": "e736e09c02f34663",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11896",
+    "url": "https://github.com/fastapi/fastapi/discussions/11896",
+    "created_at": "2024-07-26T14:00:28Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "tutorial/response-model.md#fastapi-data-filtering"
+    ],
+    "summary": "Extra model fields are missing from the response",
+    "reference": "FastAPI returns only the fields declared in the return type or response model, to avoid leaking data.",
+    "text_hash": "68a6a255556b66a9",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11910",
+    "url": "https://github.com/fastapi/fastapi/discussions/11910",
+    "created_at": "2024-07-29T01:17:09Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "tutorial/query-params-str-validations.md#advantages-of-annotated"
+    ],
+    "summary": "Why the docs prefer Annotated",
+    "reference": "The function keeps its real default value, can be called without FastAPI, and editors can warn about missing required arguments.",
+    "text_hash": "da8d34575dce588e",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-11987",
+    "url": "https://github.com/fastapi/fastapi/discussions/11987",
+    "created_at": "2024-08-09T22:33:42Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "advanced/lifespan.md#lifespan-dependencies",
+      "advanced/settings.md#lru-cache-technical-details"
+    ],
+    "summary": "Load data once: lifespan or lru_cache",
+    "reference": "Lifespan loads before requests are served and can clean up. lru_cache runs the function on first use and returns the same value later.",
+    "text_hash": "6e51f12ac9b60f95",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-12007",
+    "url": "https://github.com/fastapi/fastapi/discussions/12007",
+    "created_at": "2024-08-13T16:34:06Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "tutorial/body.md#results"
+    ],
+    "summary": "Why text is accepted for a float field",
+    "reference": "FastAPI reads the body and converts values to the declared type when needed, so a numeric string becomes a float.",
+    "text_hash": "35a6f48bf77540de",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-12027",
+    "url": "https://github.com/fastapi/fastapi/discussions/12027",
+    "created_at": "2024-08-16T04:54:26Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "advanced/lifespan.md#alternative-events-deprecated"
+    ],
+    "summary": "Are startup and shutdown events still recommended",
+    "reference": "No. on_event is deprecated; move setup and cleanup to a lifespan dependency or context manager.",
+    "text_hash": "be47ce3b92a06b0e",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-12077",
+    "url": "https://github.com/fastapi/fastapi/discussions/12077",
+    "created_at": "2024-08-26T23:49:48Z",
+    "split": "dev",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Importing FastAPI crashes on Python 3.13 on ARM",
+    "reference": "Crash in a compiled dependency, not covered by the docs.",
+    "text_hash": "1aac1045dbea35a0",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-12094",
+    "url": "https://github.com/fastapi/fastapi/discussions/12094",
+    "created_at": "2024-08-31T08:20:24Z",
+    "split": "dev",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Example date in the docs UI has a timezone although the type forbids it",
+    "reference": "The docs do not cover the example made for this date type.",
+    "text_hash": "846cb93a06547065",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-12121",
+    "url": "https://github.com/fastapi/fastapi/discussions/12121",
+    "created_at": "2024-09-03T16:08:20Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "advanced/openapi-webhooks.md#webhooks-steps",
+      "advanced/openapi-webhooks.md#an-app-with-webhooks"
+    ],
+    "summary": "How a webhook declared in FastAPI gets called",
+    "reference": "FastAPI only documents webhooks. Storing the URLs and sending the requests is up to your own code.",
+    "text_hash": "0e3432c74fac3dd5",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-12206",
+    "url": "https://github.com/fastapi/fastapi/discussions/12206",
+    "created_at": "2024-09-16T22:13:57Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "virtual-environments.md#create-a-project"
+    ],
+    "summary": "System Python refuses to install packages",
+    "reference": "Create a project with uv. It makes a virtual environment, so nothing is installed in the system Python.",
+    "text_hash": "14e5386960c0f393",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-12216",
+    "url": "https://github.com/fastapi/fastapi/discussions/12216",
+    "created_at": "2024-09-18T15:40:00Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "how-to/extending-openapi.md#the-normal-process"
+    ],
+    "summary": "Create the OpenAPI file without starting the server",
+    "reference": "The app object has an openapi() method that returns the schema, so call it and save the result.",
+    "text_hash": "fb33d6d50f360ca9",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-12229",
+    "url": "https://github.com/fastapi/fastapi/discussions/12229",
+    "created_at": "2024-09-19T17:12:08Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "tutorial/handling-errors.md#raise-an-httpexception-in-your-code",
+      "tutorial/handling-errors.md#install-custom-exception-handlers"
+    ],
+    "summary": "Return more error fields than detail",
+    "reference": "detail accepts any JSON-able data. For another body shape, use a custom exception with its own handler.",
+    "text_hash": "0b2e72d12b3b6cf9",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-12247",
+    "url": "https://github.com/fastapi/fastapi/discussions/12247",
+    "created_at": "2024-09-22T14:44:13Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "advanced/response-change-status-code.md#use-a-response-parameter"
+    ],
+    "summary": "Setting the status on the Response parameter has no effect",
+    "reference": "Set status_code on the Response parameter, not status.",
+    "text_hash": "54ddd0f72e7d6fc5",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-12250",
+    "url": "https://github.com/fastapi/fastapi/discussions/12250",
+    "created_at": "2024-09-23T12:32:59Z",
+    "split": "dev",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Pass an object from middleware to the endpoint",
+    "reference": "The docs do not cover request state.",
+    "text_hash": "4d847ea2d4727803",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-12418",
+    "url": "https://github.com/fastapi/fastapi/discussions/12418",
+    "created_at": "2024-10-10T04:37:13Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "tutorial/query-params-str-validations.md#required-parameters-and-none"
+    ],
+    "summary": "Send None to a required query parameter",
+    "reference": "A query string cannot carry None: values arrive as strings, so \"None\" and \"null\" are plain text.",
+    "text_hash": "050bdd9329c3762f",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-12456",
+    "url": "https://github.com/fastapi/fastapi/discussions/12456",
+    "created_at": "2024-10-14T19:04:15Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "tutorial/body-multiple-params.md#embed-a-single-body-parameter"
+    ],
+    "summary": "One body parameter is not read from its key",
+    "reference": "A single body parameter expects the value itself. Use Body(embed=True) to expect it under its name.",
+    "text_hash": "7ee1f125ae834373",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-12465",
+    "url": "https://github.com/fastapi/fastapi/discussions/12465",
+    "created_at": "2024-10-15T22:18:01Z",
+    "split": "dev",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "JSON column is not updated in MySQL",
+    "reference": "A SQLAlchemy question about tracking changes in JSON columns.",
+    "text_hash": "6b7b85e289724caa",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-12531",
+    "url": "https://github.com/fastapi/fastapi/discussions/12531",
+    "created_at": "2024-10-24T15:12:12Z",
+    "split": "dev",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Handler for the base Exception class still shows a server error",
+    "reference": "The docs do not explain how a handler for Exception differs.",
+    "text_hash": "e9e8db754b9412e3",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-12734",
+    "url": "https://github.com/fastapi/fastapi/discussions/12734",
+    "created_at": "2024-10-31T16:23:31Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "advanced/using-request-directly.md#details-about-the-request-object",
+      "advanced/using-request-directly.md#use-the-request-object-directly"
+    ],
+    "summary": "Get the raw request and keep type validation",
+    "reference": "Declare a Request parameter beside the normal ones. The normal parameters are still validated and documented.",
+    "text_hash": "6f6c683855ce2711",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-12778",
+    "url": "https://github.com/fastapi/fastapi/discussions/12778",
+    "created_at": "2024-11-05T17:12:50Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "tutorial/cors.md#steps",
+      "tutorial/cors.md#use-corsmiddleware"
+    ],
+    "summary": "Browser fetch fails with 405 on OPTIONS",
+    "reference": "The browser sends a preflight OPTIONS request. Add CORSMiddleware and allow the frontend origin.",
+    "text_hash": "99150316d9c20609",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-12983",
+    "url": "https://github.com/fastapi/fastapi/discussions/12983",
+    "created_at": "2024-11-25T12:17:32Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "advanced/json-base64-bytes.md#json-with-bytes-as-base64",
+      "advanced/json-base64-bytes.md#base64-vs-files"
+    ],
+    "summary": "Return a binary file and JSON metadata together",
+    "reference": "Bytes can be put in JSON as base64, but it is larger. For big files prefer a file response.",
+    "text_hash": "3ca3d9dcedfa16bf",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-12998",
+    "url": "https://github.com/fastapi/fastapi/discussions/12998",
+    "created_at": "2024-11-27T19:46:09Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "tutorial/header-param-models.md#forbid-extra-headers"
+    ],
+    "summary": "Header model that forbids extra fields returns 422",
+    "reference": "With extra set to forbid, any header not declared in the model is rejected, including ones the client adds itself.",
+    "text_hash": "f7efae4fc904099f",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13053",
+    "url": "https://github.com/fastapi/fastapi/discussions/13053",
+    "created_at": "2024-12-10T02:25:10Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "tutorial/response-model.md#invalid-return-type-annotations",
+      "tutorial/response-model.md#disable-response-model"
+    ],
+    "summary": "Return type that is a union of response classes gives an error",
+    "reference": "A union with types that are not valid Pydantic types fails. Set response_model=None to keep the annotation.",
+    "text_hash": "3a0f2c4103ada160",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13064",
+    "url": "https://github.com/fastapi/fastapi/discussions/13064",
+    "created_at": "2024-12-12T15:02:26Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "async.md#dependencies",
+      "tutorial/dependencies/classes-as-dependencies.md#classes-as-dependencies_1"
+    ],
+    "summary": "Is a class dependency created in a separate thread",
+    "reference": "A dependency that is not async def is called in the external threadpool.",
+    "text_hash": "e29f844f79338568",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13101",
+    "url": "https://github.com/fastapi/fastapi/discussions/13101",
+    "created_at": "2024-12-22T13:32:12Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "async.md#path-operation-functions",
+      "async.md#in-a-hurry"
+    ],
+    "summary": "Endpoint that mixes async def with blocking database and pandas work",
+    "reference": "Blocking code in async def blocks the event loop. Declare the endpoint with def so it runs in the external threadpool.",
+    "text_hash": "597888e169abcab0",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13108",
+    "url": "https://github.com/fastapi/fastapi/discussions/13108",
+    "created_at": "2024-12-25T11:17:10Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "advanced/sub-applications.md#mounting-a-fastapi-application",
+      "advanced/sub-applications.md#sub-application"
+    ],
+    "summary": "Separate docs pages for two groups of APIs",
+    "reference": "Create a second FastAPI app and mount it under a path. Each app has its own OpenAPI and docs page.",
+    "text_hash": "de3bd89db433248b",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13138",
+    "url": "https://github.com/fastapi/fastapi/discussions/13138",
+    "created_at": "2025-01-02T16:00:03Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "async.md#in-a-hurry",
+      "async.md#is-concurrency-better-than-parallelism"
+    ],
+    "summary": "Is moving a synchronous app to async worth it",
+    "reference": "def endpoints work and run in a threadpool, and def and async def can be mixed. Async helps most when the app spends its time waiting for I/O.",
+    "text_hash": "0d08869f6730fd88",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13198",
+    "url": "https://github.com/fastapi/fastapi/discussions/13198",
+    "created_at": "2025-01-12T01:05:55Z",
+    "split": "dev",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Alembic migration files do not appear in the local folder",
+    "reference": "A Docker volume problem in the user's setup.",
+    "text_hash": "bc76b554e5d54dfe",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13249",
+    "url": "https://github.com/fastapi/fastapi/discussions/13249",
+    "created_at": "2025-01-23T12:38:08Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "tutorial/metadata.md#docs-urls",
+      "how-to/conditional-openapi.md#conditional-openapi-from-settings-and-env-vars"
+    ],
+    "summary": "Turn the docs pages on or off by configuration",
+    "reference": "Pass docs_url, redoc_url or openapi_url when creating the app; None disables them. The value can come from settings.",
+    "text_hash": "bc729072b729be09",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13261",
+    "url": "https://github.com/fastapi/fastapi/discussions/13261",
+    "created_at": "2025-01-26T14:25:47Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "advanced/response-directly.md#return-a-response",
+      "advanced/response-directly.md#notes"
+    ],
+    "summary": "Is a directly returned response checked against response_model",
+    "reference": "No. A Response returned directly is passed on without validation, conversion or automatic documentation.",
+    "text_hash": "6039344ab36c14c8",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13334",
+    "url": "https://github.com/fastapi/fastapi/discussions/13334",
+    "created_at": "2025-02-08T06:03:02Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "async.md#in-a-hurry",
+      "async.md#path-operation-functions"
+    ],
+    "summary": "Why use async def when nothing has to wait",
+    "reference": "The docs recommend async def there, because plain def runs in a threadpool and adds overhead for simple functions.",
+    "text_hash": "cdc1999d90bc6acd",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13338",
+    "url": "https://github.com/fastapi/fastapi/discussions/13338",
+    "created_at": "2025-02-09T02:11:45Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "advanced/testing-dependencies.md#overriding-dependencies-during-testing",
+      "advanced/testing-dependencies.md#use-the-app-dependency-overrides-attribute"
+    ],
+    "summary": "Replace a dependency that calls an external service in a test",
+    "reference": "Set app.dependency_overrides with the original function as key and the replacement function as value.",
+    "text_hash": "e9bbaebc86ee80e4",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13368",
+    "url": "https://github.com/fastapi/fastapi/discussions/13368",
+    "created_at": "2025-02-13T19:59:49Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "advanced/security/oauth2-scopes.md#declare-scopes-in-path-operations-and-dependencies"
+    ],
+    "summary": "One scope string is split into single letters",
+    "reference": "The scopes parameter of Security() takes a list of strings, so pass one scope as a list with one item.",
+    "text_hash": "76b43448e91d39a5",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13376",
+    "url": "https://github.com/fastapi/fastapi/discussions/13376",
+    "created_at": "2025-02-15T03:57:55Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "advanced/response-headers.md#use-a-response-parameter"
+    ],
+    "summary": "Response parameter for headers is treated as a request body",
+    "reference": "Declare a parameter of type Response imported from fastapi and set headers on it.",
+    "text_hash": "d7d4f405d80d69cc",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13430",
+    "url": "https://github.com/fastapi/fastapi/discussions/13430",
+    "created_at": "2025-02-28T18:32:42Z",
+    "split": "dev",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Admin panel similar to Django's",
+    "reference": "Asks for a third-party product; the docs do not recommend one.",
+    "text_hash": "717f3a548e06430f",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13445",
+    "url": "https://github.com/fastapi/fastapi/discussions/13445",
+    "created_at": "2025-03-02T10:49:42Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "tutorial/body.md#declare-it-as-a-parameter",
+      "tutorial/body.md#results"
+    ],
+    "summary": "Best way to receive a Pydantic model in a route",
+    "reference": "Declare the model as a parameter type. FastAPI reads, validates and documents the body.",
+    "text_hash": "fe5317f425f44aa3",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13467",
+    "url": "https://github.com/fastapi/fastapi/discussions/13467",
+    "created_at": "2025-03-07T10:55:56Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "tutorial/request-forms-and-files.md#define-file-and-form-parameters"
+    ],
+    "summary": "JSON body model together with a file upload fails",
+    "reference": "JSON Body fields cannot be combined with File and Form, because the request is sent as multipart/form-data. Use form fields.",
+    "text_hash": "b03b60c6bcc54320",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13480",
+    "url": "https://github.com/fastapi/fastapi/discussions/13480",
+    "created_at": "2025-03-12T04:15:25Z",
+    "split": "dev",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Header names in OpenAPI ignore the underscore conversion",
+    "reference": "Bug report about header models in OpenAPI.",
+    "text_hash": "47cea5d70a5cd119",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13538",
+    "url": "https://github.com/fastapi/fastapi/discussions/13538",
+    "created_at": "2025-03-25T17:19:00Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "tutorial/background-tasks.md#using-backgroundtasks",
+      "tutorial/background-tasks.md#add-the-background-task"
+    ],
+    "summary": "Return at once while a slow function continues",
+    "reference": "Declare a BackgroundTasks parameter and call add_task; the function runs after the response is sent.",
+    "text_hash": "2982659873216638",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13557",
+    "url": "https://github.com/fastapi/fastapi/discussions/13557",
+    "created_at": "2025-03-31T12:05:53Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "advanced/request-body-limits.md#set-limits-for-form-fields-and-files"
+    ],
+    "summary": "Change the limit of 1000 files or fields in a form",
+    "reference": "Set form_limits with max_files, max_fields and max_part_size on the app, router or path operation.",
+    "text_hash": "71172da9b7877864",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13586",
+    "url": "https://github.com/fastapi/fastapi/discussions/13586",
+    "created_at": "2025-04-04T16:13:29Z",
+    "split": "dev",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Regular expression for each item of a list query parameter",
+    "reference": "The docs show patterns for one string, not for list items.",
+    "text_hash": "e22a6ec022f39c34",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13608",
+    "url": "https://github.com/fastapi/fastapi/discussions/13608",
+    "created_at": "2025-04-12T14:35:10Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "tutorial/security/simple-oauth2.md#return-the-token"
+    ],
+    "summary": "Swagger sends an undefined token after login",
+    "reference": "The token endpoint must return JSON with access_token and token_type set to bearer.",
+    "text_hash": "f5b4fbf71e4e15e2",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13640",
+    "url": "https://github.com/fastapi/fastapi/discussions/13640",
+    "created_at": "2025-04-23T12:19:46Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "fastapi-cli.md#fastapi-dev"
+    ],
+    "summary": "Device on the network cannot reach the server in dev mode",
+    "reference": "fastapi dev listens on 127.0.0.1, which only the same machine can reach. fastapi run listens on 0.0.0.0.",
+    "text_hash": "5f441e657926ce7b",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13660",
+    "url": "https://github.com/fastapi/fastapi/discussions/13660",
+    "created_at": "2025-04-30T11:32:35Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "advanced/custom-response.md#streamingresponse",
+      "advanced/stream-data.md#a-streamingresponse-with-yield"
+    ],
+    "summary": "How StreamingResponse works with a generator",
+    "reference": "It takes a generator or iterator and streams the chunks it yields as the response body.",
+    "text_hash": "fbf922f93b43acd8",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13675",
+    "url": "https://github.com/fastapi/fastapi/discussions/13675",
+    "created_at": "2025-05-02T19:35:48Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "advanced/response-cookies.md#return-a-response-directly"
+    ],
+    "summary": "Cookie is lost when returning a response object",
+    "reference": "If you return a response directly, set the cookie on that returned object, not on the Response parameter.",
+    "text_hash": "57e1515cd0bd4753",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13679",
+    "url": "https://github.com/fastapi/fastapi/discussions/13679",
+    "created_at": "2025-05-03T15:48:41Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "tutorial/middleware.md#multiple-middleware-execution-order"
+    ],
+    "summary": "Middlewares run in the reverse order",
+    "reference": "The last middleware added is the outermost: it runs first on the request and last on the response.",
+    "text_hash": "2e6ed96480eab7ca",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13723",
+    "url": "https://github.com/fastapi/fastapi/discussions/13723",
+    "created_at": "2025-05-18T15:02:33Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "tutorial/dependencies/dependencies-with-yield.md#use-a-decorated-function-as-a-dependency"
+    ],
+    "summary": "Depends with a function decorated as an async context manager",
+    "reference": "The pinned docs support passing the decorated function to Depends(); FastAPI enters it and injects the yielded value. A plain yield function also works.",
+    "text_hash": "65084d3cbf3e41b6",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13724",
+    "url": "https://github.com/fastapi/fastapi/discussions/13724",
+    "created_at": "2025-05-21T10:02:18Z",
+    "split": "dev",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Run several background tasks at the same time",
+    "reference": "The docs do not say how to run background tasks concurrently.",
+    "text_hash": "e00500167b5f860a",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13731",
+    "url": "https://github.com/fastapi/fastapi/discussions/13731",
+    "created_at": "2025-05-23T08:31:01Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "how-to/authentication-error-status-code.md#use-old-403-authentication-error-status-codes"
+    ],
+    "summary": "Missing credentials return 403 and not 401",
+    "reference": "Since FastAPI 0.122.0 the security utilities return 401 with a WWW-Authenticate header. Older versions returned 403.",
+    "text_hash": "4c431d04aa11d1ed",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13741",
+    "url": "https://github.com/fastapi/fastapi/discussions/13741",
+    "created_at": "2025-05-28T14:19:38Z",
+    "split": "dev",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Browser gets no body for a 500 error",
+    "reference": "The docs do not explain missing CORS headers on server errors.",
+    "text_hash": "bb0b5cfea04dec49",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13784",
+    "url": "https://github.com/fastapi/fastapi/discussions/13784",
+    "created_at": "2025-06-11T06:36:57Z",
+    "split": "dev",
+    "expected": "answer",
+    "sections": [
+      "deployment/manually.md#use-the-fastapi-run-command",
+      "fastapi-cli.md#fastapi-run"
+    ],
+    "summary": "Is fastapi run ready for production",
+    "reference": "Yes. fastapi run starts production mode and works for most cases, for example in a container or on a server.",
+    "text_hash": "aecd2d804a485bf2",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13812",
+    "url": "https://github.com/fastapi/fastapi/discussions/13812",
+    "created_at": "2025-06-20T10:59:02Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "tutorial/body-multiple-params.md#singular-values-in-body"
+    ],
+    "summary": "JSON body with a model and a single number is rejected",
+    "reference": "A single value is treated as a query parameter by default. Annotate it with Body() to read it from the body.",
+    "text_hash": "a21aeb5ddb7c408c",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13836",
+    "url": "https://github.com/fastapi/fastapi/discussions/13836",
+    "created_at": "2025-06-29T19:50:00Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "tutorial/path-params-numeric-validations.md#declare-metadata"
+    ],
+    "summary": "Give a path parameter a default value",
+    "reference": "Not possible: a path parameter is always required because it is part of the URL.",
+    "text_hash": "8a9a329c4b3eadd2",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13842",
+    "url": "https://github.com/fastapi/fastapi/discussions/13842",
+    "created_at": "2025-06-30T12:13:56Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "tutorial/first-steps.md#define-a-path-operation-decorator",
+      "tutorial/first-steps.md#step-4-define-the-path-operation-function"
+    ],
+    "summary": "Endpoint returns 404 and is missing from the docs",
+    "reference": "The function must have the decorator, such as @app.get(\"/\"), directly above it to be registered.",
+    "text_hash": "191a26184a2317a8",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13844",
+    "url": "https://github.com/fastapi/fastapi/discussions/13844",
+    "created_at": "2025-06-30T21:31:01Z",
+    "split": "unseen",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "WebSocket from React does not connect",
+    "reference": "The cause was the address used in the user's frontend.",
+    "text_hash": "55194f7c9c95c468",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13878",
+    "url": "https://github.com/fastapi/fastapi/discussions/13878",
+    "created_at": "2025-07-09T15:56:11Z",
+    "split": "unseen",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Handle an exception raised during startup",
+    "reference": "The docs do not cover errors raised in lifespan startup.",
+    "text_hash": "81213c9cf4157b6c",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13908",
+    "url": "https://github.com/fastapi/fastapi/discussions/13908",
+    "created_at": "2025-07-21T09:10:24Z",
+    "split": "unseen",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Read the main app's state from a mounted app",
+    "reference": "The docs do not cover sharing state with a mounted app.",
+    "text_hash": "10063cd11a5222fc",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13972",
+    "url": "https://github.com/fastapi/fastapi/discussions/13972",
+    "created_at": "2025-08-05T07:45:20Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "how-to/custom-request-and-route.md#accessing-the-request-body-in-an-exception-handler",
+      "tutorial/handling-errors.md#use-the-requestvalidationerror-body"
+    ],
+    "summary": "Read the request body in an exception handler",
+    "reference": "For validation errors use the body of RequestValidationError. Otherwise use a custom APIRoute class with try/except.",
+    "text_hash": "1ccc008de6951b64",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13973",
+    "url": "https://github.com/fastapi/fastapi/discussions/13973",
+    "created_at": "2025-08-05T10:41:03Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "tutorial/dependencies/index.md#to-async-or-not-to-async",
+      "async.md#dependencies"
+    ],
+    "summary": "Should a dependency be sync or async",
+    "reference": "Both work and can be mixed. A def dependency runs in the threadpool; use async def when the code can be awaited.",
+    "text_hash": "5a1742dd95797acf",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-13979",
+    "url": "https://github.com/fastapi/fastapi/discussions/13979",
+    "created_at": "2025-08-08T07:00:25Z",
+    "split": "unseen",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Excel uploads are damaged on AWS Lambda",
+    "reference": "Depends on the user's AWS setup.",
+    "text_hash": "f0451aee0002a0af",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-14001",
+    "url": "https://github.com/fastapi/fastapi/discussions/14001",
+    "created_at": "2025-08-19T08:34:04Z",
+    "split": "unseen",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Shutdown code does not run while a stream is open",
+    "reference": "Depends on how Uvicorn shuts down. The docs do not cover it.",
+    "text_hash": "39aec79079a73ddb",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-14082",
+    "url": "https://github.com/fastapi/fastapi/discussions/14082",
+    "created_at": "2025-09-16T14:11:04Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "deployment/concepts.md#previous-steps-before-starting"
+    ],
+    "summary": "Should steps before starting, such as migrations, go in lifespan",
+    "reference": "These steps should run once in a single process before the app starts, not once in every worker.",
+    "text_hash": "cbcb3450c769f501",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-14094",
+    "url": "https://github.com/fastapi/fastapi/discussions/14094",
+    "created_at": "2025-09-20T13:21:40Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "fastapi-cli.md#fastapi-dev",
+      "fastapi-cli.md#fastapi-run"
+    ],
+    "summary": "Difference between fastapi dev and fastapi run",
+    "reference": "dev enables auto-reload and listens on 127.0.0.1. run disables reload and listens on 0.0.0.0.",
+    "text_hash": "43a0bd24eac5c1fc",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-14137",
+    "url": "https://github.com/fastapi/fastapi/discussions/14137",
+    "created_at": "2025-10-01T03:07:42Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "advanced/advanced-dependencies.md#background-tasks-and-dependencies-with-yield-technical-details"
+    ],
+    "summary": "Background tasks added after yield in a dependency no longer run",
+    "reference": "Exit code now runs after the response, so tasks added there come too late. Treat a background task as separate logic with its own resources.",
+    "text_hash": "2a55a92abab9cb13",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-14172",
+    "url": "https://github.com/fastapi/fastapi/discussions/14172",
+    "created_at": "2025-10-11T01:06:57Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "advanced/custom-response.md#html-response",
+      "advanced/additional-responses.md#additional-media-types-for-the-main-response"
+    ],
+    "summary": "Document HTML and redirect responses in OpenAPI",
+    "reference": "Set response_class in the decorator for the media type, or use the responses parameter to add other media types.",
+    "text_hash": "49eb9754181fd438",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-14198",
+    "url": "https://github.com/fastapi/fastapi/discussions/14198",
+    "created_at": "2025-10-17T16:38:15Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "advanced/testing-lifespan.md#testing-lifespan-dependencies"
+    ],
+    "summary": "Startup state is missing in a test, giving 404",
+    "reference": "Use \"with TestClient(app) as client\". Entering the block runs the lifespan startup and leaving it runs the cleanup.",
+    "text_hash": "ec96751bc34e7e93",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-14207",
+    "url": "https://github.com/fastapi/fastapi/discussions/14207",
+    "created_at": "2025-10-20T10:57:19Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "advanced/behind-a-proxy.md#enable-proxy-forwarded-headers"
+    ],
+    "summary": "Trust forwarded headers with the FastAPI CLI",
+    "reference": "Start the CLI with --forwarded-allow-ips and the trusted IP addresses, or \"*\" to trust all.",
+    "text_hash": "2df72f483cbd9b8b",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-14292",
+    "url": "https://github.com/fastapi/fastapi/discussions/14292",
+    "created_at": "2025-11-04T13:14:25Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "project-generation.md#full-stack-fastapi-template",
+      "virtual-environments.md#create-a-project"
+    ],
+    "summary": "Command or template to create a new project",
+    "reference": "Use the Full Stack FastAPI Template for a complete setup, or create a small project with uv.",
+    "text_hash": "71b3c75431a2cd08",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-14321",
+    "url": "https://github.com/fastapi/fastapi/discussions/14321",
+    "created_at": "2025-11-09T09:27:56Z",
+    "split": "unseen",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "isinstance check with UploadFile is false",
+    "reference": "Known bug in how the class is re-exported. The docs do not mention it.",
+    "text_hash": "e677e4811b95a319",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-14339",
+    "url": "https://github.com/fastapi/fastapi/discussions/14339",
+    "created_at": "2025-11-12T00:10:39Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "async.md#in-a-hurry",
+      "async.md#path-operation-functions"
+    ],
+    "summary": "Async endpoint with a blocking API call handles one request at a time",
+    "reference": "For a library without await, use a normal def endpoint. FastAPI runs it in a threadpool, so it does not block the server.",
+    "text_hash": "07f0df2a775444d0",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-14363",
+    "url": "https://github.com/fastapi/fastapi/discussions/14363",
+    "created_at": "2025-11-18T00:24:56Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "how-to/custom-docs-ui-assets.md#custom-cdn-for-javascript-and-css",
+      "how-to/custom-docs-ui-assets.md#include-the-custom-docs"
+    ],
+    "summary": "ReDoc page is blank because of its default CDN script",
+    "reference": "Disable the automatic docs and create your own docs path operations with another CDN URL for the script.",
+    "text_hash": "a4e6692277be4307",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-14424",
+    "url": "https://github.com/fastapi/fastapi/discussions/14424",
+    "created_at": "2025-12-01T08:57:10Z",
+    "split": "unseen",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Dependency range allows a version with a known vulnerability",
+    "reference": "A security question about package versions that the docs do not answer.",
+    "text_hash": "6d01ac8a126383ad",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-14428",
+    "url": "https://github.com/fastapi/fastapi/discussions/14428",
+    "created_at": "2025-12-01T18:38:31Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "tutorial/schema-extra-example.md#examples-in-json-schema-openapi",
+      "tutorial/schema-extra-example.md#using-the-openapi-examples-parameter"
+    ],
+    "summary": "Replacement for the deprecated example argument",
+    "reference": "Use examples, or openapi_examples for named examples in the docs UI.",
+    "text_hash": "1d2ce99944986654",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-14462",
+    "url": "https://github.com/fastapi/fastapi/discussions/14462",
+    "created_at": "2025-12-05T07:36:27Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "tutorial/query-param-models.md#combine-parameter-models"
+    ],
+    "summary": "Combine a query parameter model with single query parameters",
+    "reference": "Supported in the pinned docs: several query models can be combined with individual query parameters. The old GitHub reply says it was not possible.",
+    "text_hash": "1c2c4b51b52d07cc",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-14601",
+    "url": "https://github.com/fastapi/fastapi/discussions/14601",
+    "created_at": "2025-12-25T12:03:21Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "tutorial/query-param-models.md#query-parameters-with-a-pydantic-model"
+    ],
+    "summary": "Validator on a Pydantic model used for query parameters fails",
+    "reference": "Declare the model with Annotated[Model, Query()], which is the supported way to use a model for query parameters.",
+    "text_hash": "6c33bb79fa529d60",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-14765",
+    "url": "https://github.com/fastapi/fastapi/discussions/14765",
+    "created_at": "2026-01-23T16:27:44Z",
+    "split": "unseen",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Server with three workers does not stop on Ctrl+C",
+    "reference": "Bug in another package, fixed in a later version of it.",
+    "text_hash": "acc0124711ec1e4f",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-14775",
+    "url": "https://github.com/fastapi/fastapi/discussions/14775",
+    "created_at": "2026-01-26T10:40:52Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "advanced/sub-applications.md#technical-details-root-path",
+      "advanced/sub-applications.md#check-the-automatic-api-docs"
+    ],
+    "summary": "OpenAPI paths of a mounted app do not include the mount path",
+    "reference": "The mount path is passed to the sub-application as root_path, and its docs use that prefix.",
+    "text_hash": "d0ed6bf205ce7ebc",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-14807",
+    "url": "https://github.com/fastapi/fastapi/discussions/14807",
+    "created_at": "2026-02-02T20:25:29Z",
+    "split": "unseen",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Maintained library for scaling WebSockets",
+    "reference": "This asks for a current comparison of other libraries.",
+    "text_hash": "f38c765eea01d100",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-14861",
+    "url": "https://github.com/fastapi/fastapi/discussions/14861",
+    "created_at": "2026-02-07T08:08:32Z",
+    "split": "unseen",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Get the user ID of a client on a Unix socket",
+    "reference": "The docs have no text about Unix socket credentials.",
+    "text_hash": "2e965f9095a51d6f",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-14907",
+    "url": "https://github.com/fastapi/fastapi/discussions/14907",
+    "created_at": "2026-02-12T13:55:17Z",
+    "split": "unseen",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Log to files with several workers",
+    "reference": "The docs do not cover logging to files or logging from several workers.",
+    "text_hash": "f34a3375ee99d7e6",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-14967",
+    "url": "https://github.com/fastapi/fastapi/discussions/14967",
+    "created_at": "2026-02-23T02:23:15Z",
+    "split": "unseen",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Run a callback once the server accepts requests",
+    "reference": "The docs only cover code before startup, not after the server is ready.",
+    "text_hash": "266aac8622479532",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-14980",
+    "url": "https://github.com/fastapi/fastapi/discussions/14980",
+    "created_at": "2026-02-23T21:10:09Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "advanced/custom-response.md#custom-response-class"
+    ],
+    "summary": "Fast JSON for exception handlers without ORJSONResponse",
+    "reference": "Write a custom response class that inherits from Response and implements render() with the serializer you want.",
+    "text_hash": "aa571d59f76048c4",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-14990",
+    "url": "https://github.com/fastapi/fastapi/discussions/14990",
+    "created_at": "2026-02-24T12:31:01Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "tutorial/dependencies/dependencies-with-yield.md#early-exit-and-scope"
+    ],
+    "summary": "Dependency exit code waits for background tasks to finish",
+    "reference": "Exit code runs after the response by default. Use Depends(..., scope=\"function\") to run it before the response is sent.",
+    "text_hash": "ed567c7924633f1f",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-15059",
+    "url": "https://github.com/fastapi/fastapi/discussions/15059",
+    "created_at": "2026-03-05T12:43:25Z",
+    "split": "unseen",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Use context variables to carry request data",
+    "reference": "The docs have no text about context variables.",
+    "text_hash": "321f33f342c88910",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-15066",
+    "url": "https://github.com/fastapi/fastapi/discussions/15066",
+    "created_at": "2026-03-06T08:47:11Z",
+    "split": "unseen",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Stream event type is missing from OpenAPI for an included router",
+    "reference": "Bug report. The docs say the type is documented, but do not explain this failure.",
+    "text_hash": "89fcc65ebeb68195",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-15092",
+    "url": "https://github.com/fastapi/fastapi/discussions/15092",
+    "created_at": "2026-03-11T08:30:36Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "advanced/custom-response.md#json-performance",
+      "tutorial/response-model.md#response-model-priority"
+    ],
+    "summary": "Does response_model give the fast serialization when the return type is Any",
+    "reference": "Yes. response_model takes priority over the return type; for best performance use a response model and do not set response_class.",
+    "text_hash": "c3b05243c5d25a64",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-15132",
+    "url": "https://github.com/fastapi/fastapi/discussions/15132",
+    "created_at": "2026-03-17T03:32:02Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "advanced/behind-a-proxy.md#providing-the-root-path",
+      "advanced/behind-a-proxy.md#checking-the-current-root-path"
+    ],
+    "summary": "root_path argument and --root-path behave differently",
+    "reference": "Use the --root-path command line option. The root_path parameter of FastAPI() is deprecated because it was inconsistent.",
+    "text_hash": "7f5193917a703767",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-15147",
+    "url": "https://github.com/fastapi/fastapi/discussions/15147",
+    "created_at": "2026-03-18T09:32:40Z",
+    "split": "unseen",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Return a standard field error from inside the endpoint",
+    "reference": "The docs do not show how to build a standard field error in the endpoint.",
+    "text_hash": "fa97155a35a5b61f",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-15198",
+    "url": "https://github.com/fastapi/fastapi/discussions/15198",
+    "created_at": "2026-03-23T07:06:28Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "advanced/templates.md#using-jinja2templates"
+    ],
+    "summary": "TemplateResponse raises an unhashable dict error after an upgrade",
+    "reference": "Use the current call: pass request, name and context to TemplateResponse. The old argument order is no longer used.",
+    "text_hash": "7ebd92074742bcfe",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-15264",
+    "url": "https://github.com/fastapi/fastapi/discussions/15264",
+    "created_at": "2026-03-30T20:32:09Z",
+    "split": "unseen",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Create dependencies only when they are used",
+    "reference": "Lazy dependencies are a feature request and are not in the docs.",
+    "text_hash": "0689ea887d5f8dc2",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-15266",
+    "url": "https://github.com/fastapi/fastapi/discussions/15266",
+    "created_at": "2026-03-31T07:37:30Z",
+    "split": "unseen",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Resolve Depends outside a request to unit test a service class",
+    "reference": "The docs only cover dependencies in requests, not resolving them by hand.",
+    "text_hash": "1a1590b594f89f4b",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-15353",
+    "url": "https://github.com/fastapi/fastapi/discussions/15353",
+    "created_at": "2026-04-15T11:08:02Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "advanced/advanced-dependencies.md#limit-dependency-concurrency",
+      "advanced/advanced-dependencies.md#close-the-session-before-allowing-another-one"
+    ],
+    "summary": "Database session dependency exhausts the connection pool under load",
+    "reference": "Limit how many requests use the dependency at once with max_concurrency in Depends(), and choose the scope that closes the session in time.",
+    "text_hash": "dc6aa88f6b66edb2",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-15742",
+    "url": "https://github.com/fastapi/fastapi/discussions/15742",
+    "created_at": "2026-06-12T17:32:02Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "index.md#standard-dependencies",
+      "tutorial/testing.md#using-testclient"
+    ],
+    "summary": "httpx deprecation warning from the test client",
+    "reference": "TestClient uses httpx2 (or httpx). httpx2 comes with the standard dependencies, so add it to the project.",
+    "text_hash": "45a2acb84f5adf90",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-15768",
+    "url": "https://github.com/fastapi/fastapi/discussions/15768",
+    "created_at": "2026-06-15T13:35:45Z",
+    "split": "unseen",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Form data sent with the wrong content type is not read",
+    "reference": "The docs do not cover rewriting a wrong form content type.",
+    "text_hash": "0406fb63da235dba",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-15843",
+    "url": "https://github.com/fastapi/fastapi/discussions/15843",
+    "created_at": "2026-06-25T17:40:22Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "ai-development.md#install-the-skill"
+    ],
+    "summary": "Purpose of the SKILL.md file inside the FastAPI package",
+    "reference": "It is a skill that teaches AI coding agents how to use FastAPI; install it into a project with the library skills tool.",
+    "text_hash": "d08f025f90bc9641",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-15846",
+    "url": "https://github.com/fastapi/fastapi/discussions/15846",
+    "created_at": "2026-06-26T06:10:53Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "tutorial/dependencies/dependencies-with-yield.md#a-database-dependency-with-yield",
+      "tutorial/sql-databases.md#create-a-session-dependency"
+    ],
+    "summary": "When the SQLModel session from the tutorial is closed",
+    "reference": "The session dependency uses yield, so the with block ends and closes the session when the dependency exits after the response.",
+    "text_hash": "a0175aa40cd0570b",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-15847",
+    "url": "https://github.com/fastapi/fastapi/discussions/15847",
+    "created_at": "2026-06-26T06:30:42Z",
+    "split": "unseen",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Long outgoing HTTP request hangs inside an endpoint",
+    "reference": "The cause was networking in the user's WSL setup.",
+    "text_hash": "62d29e4ecac90a46",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-16028",
+    "url": "https://github.com/fastapi/fastapi/discussions/16028",
+    "created_at": "2026-07-20T17:18:10Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "tutorial/handling-errors.md#install-custom-exception-handlers",
+      "advanced/additional-responses.md#additional-response-with-model"
+    ],
+    "summary": "Custom error body does not match the schema in OpenAPI",
+    "reference": "Raise your own exception, return the exact body from an exception handler, and document it with the responses parameter.",
+    "text_hash": "b5e8aed2877d514a",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-16139",
+    "url": "https://github.com/fastapi/fastapi/discussions/16139",
+    "created_at": "2026-08-04T12:26:32Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "tutorial/query-params-str-validations.md#query-as-the-default-value-or-in-annotated"
+    ],
+    "summary": "Why a default cannot be set inside Query() in Annotated",
+    "reference": "With Annotated, the default parameter of Query is not allowed because two defaults could conflict. Use the function parameter default.",
+    "text_hash": "3ae11fc80ac56c40",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-16297",
+    "url": "https://github.com/fastapi/fastapi/discussions/16297",
+    "created_at": "2026-09-03T22:00:22Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "tutorial/background-tasks.md#caveat"
+    ],
+    "summary": "When to use BackgroundTasks and when Celery",
+    "reference": "Use BackgroundTasks for small work in the same process. For heavy work that can run elsewhere, use a tool such as Celery with a queue.",
+    "text_hash": "f5b7930ca5c39c1e",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-16339",
+    "url": "https://github.com/fastapi/fastapi/discussions/16339",
+    "created_at": "2026-09-09T07:21:21Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "advanced/request-body-limits.md#request-body-limits",
+      "advanced/request-body-limits.md#set-a-default-for-a-router"
+    ],
+    "summary": "Limit the maximum request body size",
+    "reference": "Set max_body_size on the app, a router or a single path operation.",
+    "text_hash": "7b057ffecb61a7eb",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-16344",
+    "url": "https://github.com/fastapi/fastapi/discussions/16344",
+    "created_at": "2026-09-10T13:14:48Z",
+    "split": "unseen",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "JavaScript request to the backend fails",
+    "reference": "The cause is a typing mistake in the user's JavaScript, not FastAPI.",
+    "text_hash": "8f3daf5e07fd4dcd",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-16473",
+    "url": "https://github.com/fastapi/fastapi/discussions/16473",
+    "created_at": "2026-10-08T06:46:23Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "advanced/opentelemetry.md#configure-providers-and-exporters"
+    ],
+    "summary": "Stop FastAPI exporting telemetry when another library already does",
+    "reference": "Leave FASTAPI_OTEL_AUTO_CONFIGURE unset or set it to false, so FastAPI uses the configured providers without adding exporters.",
+    "text_hash": "225e25bad6cca036",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-16478",
+    "url": "https://github.com/fastapi/fastapi/discussions/16478",
+    "created_at": "2026-10-08T17:52:57Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "advanced/lifespan.md#share-an-http-client-across-requests",
+      "advanced/lifespan.md#lifespan-dependencies"
+    ],
+    "summary": "Recommended place for app-wide objects such as HTTP clients",
+    "reference": "Use a lifespan dependency: it creates the object once, shares it across requests and cleans it up at shutdown.",
+    "text_hash": "80a8e9bd5de58db8",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-16581",
+    "url": "https://github.com/fastapi/fastapi/discussions/16581",
+    "created_at": "2026-10-21T17:40:37Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "deployment/versions.md#pin-your-fastapi-version",
+      "deployment/versions.md#about-versions"
+    ],
+    "summary": "Many releases per day: upgrade or wait",
+    "reference": "Pin the version you use and upgrade when your tests pass. Patch versions are fixes; minor versions can contain breaking changes.",
+    "text_hash": "0713054e7b1fef87",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-16794",
+    "url": "https://github.com/fastapi/fastapi/discussions/16794",
+    "created_at": "2026-11-22T19:54:27Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "tutorial/request-form-models.md#form-models-and-files"
+    ],
+    "summary": "Use one Pydantic form model together with an uploaded file",
+    "reference": "Declare the model with Form() and add an UploadFile parameter. The client sends both as multipart/form-data.",
+    "text_hash": "2b66feea085f23ac",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-16828",
+    "url": "https://github.com/fastapi/fastapi/discussions/16828",
+    "created_at": "2026-11-29T17:34:16Z",
+    "split": "unseen",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Protect WebSocket routes against other origins",
+    "reference": "The docs do not explain an origin check for WebSockets.",
+    "text_hash": "6f4de5cbc70d9238",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-16857",
+    "url": "https://github.com/fastapi/fastapi/discussions/16857",
+    "created_at": "2026-12-02T11:07:27Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "advanced/websockets.md#using-depends-and-others",
+      "tutorial/query-params-str-validations.md#required-parameters-and-none"
+    ],
+    "summary": "WebSocket endpoint using a cookie-based user dependency fails when the cookie is missing",
+    "reference": "Dependencies work in WebSocket endpoints, but \"str or None\" without a default is still required. Give the cookie a default of None and handle the missing user.",
+    "text_hash": "d34e2bf3bcf57f23",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-16858",
+    "url": "https://github.com/fastapi/fastapi/discussions/16858",
+    "created_at": "2026-12-02T15:11:28Z",
+    "split": "unseen",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "OpenAPI generation fails with more than 128 query models",
+    "reference": "Bug report about an internal cache size. The docs do not describe it.",
+    "text_hash": "b3802bfb0803bdba",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-16889",
+    "url": "https://github.com/fastapi/fastapi/discussions/16889",
+    "created_at": "2026-12-07T20:19:35Z",
+    "split": "unseen",
+    "expected": "answer",
+    "sections": [
+      "advanced/advanced-dependencies.md#dependencies-with-yield-and-streamingresponse-technical-details",
+      "tutorial/dependencies/dependencies-with-yield.md#early-exit-and-scope"
+    ],
+    "summary": "Delete a temporary file after it has been sent as a file response",
+    "reference": "Use a dependency with yield. By default its exit code runs after the response is sent, so the file can be deleted there.",
+    "text_hash": "8405a6ef81f9ba0d",
+    "status": "unreviewed"
+  },
+  {
+    "id": "discussion-16908",
+    "url": "https://github.com/fastapi/fastapi/discussions/16908",
+    "created_at": "2026-12-12T09:09:03Z",
+    "split": "unseen",
+    "expected": "hand_over",
+    "sections": [],
+    "summary": "Concurrency limit is not shared when annotations are postponed",
+    "reference": "Bug report about an internal defect. The docs do not describe it.",
+    "text_hash": "7237a095467f1c01",
+    "status": "unreviewed"
+  }
+]
