@@ -5,6 +5,7 @@ import re
 
 import pytest
 
+from app.config import get_settings
 from app.services.embedding_service import HashingEmbedder
 from app.services.knowledge_base import replace_knowledge_base
 from app.services.llm_service import ExtractiveLLM
@@ -97,10 +98,10 @@ def test_a_question_is_scored_against_the_shared_pages(db):
     replace_knowledge_base(db, embedder, {PAGE: TEXT})
     chunk_map = score.load_chunk_map(db, {PAGE: TEXT})
     text = "CORSMiddleware allow frontend origin"
-    case = score.score_question(db, question(), text, embedder, ExtractiveLLM(), 4, chunk_map)
+    case = score.score_question(db, question(), text, embedder, ExtractiveLLM(), get_settings(), chunk_map)
     assert (case["first_correct_rank"], case["outcome"]) == (1, "answered_correctly")
     elsewhere = question(sections=["tutorial/testing.md#testing"])
-    case = score.score_question(db, elsewhere, text, embedder, ExtractiveLLM(), 4, chunk_map)
+    case = score.score_question(db, elsewhere, text, embedder, ExtractiveLLM(), get_settings(), chunk_map)
     assert (case["first_correct_rank"], case["outcome"]) == (None, "wrongly_answered")
     with pytest.raises(SystemExit, match="does not match"):
         score.load_chunk_map(db, {PAGE: TEXT, "other.md": "Other"})

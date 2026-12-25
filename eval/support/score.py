@@ -29,7 +29,7 @@ from app.config import get_settings
 from app.models.tables import Chunk
 from app.services.knowledge_base import KNOWLEDGE_BASE_USER_ID
 from app.services.llm_service import ABSTAIN_MESSAGE, ExtractiveLLM
-from app.services.retrieval_service import search
+from app.services.retrieval_service import retrieve
 from eval.support.corpus import DATA, SOURCE, load_pages, page_sections
 from eval.support.questions import load_questions, load_raw, question_text, text_hash
 from eval.support.review import check_lock
@@ -115,11 +115,11 @@ def outcome(expected: str, answered: bool, quote_is_correct: bool) -> str:
     return "answered_correctly" if quote_is_correct else "wrongly_answered"
 
 
-def score_question(db, question: dict, text: str, embedder, llm, top_k: int, chunk_map: dict) -> dict:
+def score_question(db, question: dict, text: str, embedder, llm, settings, chunk_map: dict) -> dict:
     started = time.perf_counter()
     vector = embedder.embed([text])[0]
-    hits = search(db, KNOWLEDGE_BASE_USER_ID, vector, DEPTH)
-    answer = llm.generate(text, hits[:top_k], history=[])
+    hits = retrieve(db, KNOWLEDGE_BASE_USER_ID, text, vector, DEPTH, settings.retrieval_mode)
+    answer = llm.generate(text, hits[: settings.top_k], history=[])
     elapsed = (time.perf_counter() - started) * 1000
     correct = set(question["sections"])
     rank = next(
@@ -224,10 +224,10 @@ def main() -> None:
     embedder.embed(["warm up"])
     with SessionLocal() as db:
         chunk_map = load_chunk_map(db, load_pages())
-        search(db, KNOWLEDGE_BASE_USER_ID, embedder.embed(["warm up"])[0], DEPTH)
+        retrieve(db, KNOWLEDGE_BASE_USER_ID, "warm up", embedder.embed(["warm up"])[0], DEPTH, settings.retrieval_mode)
         cases = [
             score_question(
-                db, q, question_text(raw[q["id"]]["title"], raw[q["id"]]["body"]), embedder, llm, settings.top_k, chunk_map
+                db, q, question_text(raw[q["id"]]["title"], raw[q["id"]]["body"]), embedder, llm, settings, chunk_map
             )
             for q in chosen
         ]
@@ -240,6 +240,8 @@ def main() -> None:
         "unreviewed_not_scored": sum(q["split"] == args.split and q["status"] == "unreviewed" for q in questions),
         "settings": {
             "embedding": settings.embedding_backend,
+            "markdown_chunking": settings.markdown_chunking,
+            "retrieval_mode": settings.retrieval_mode,
             "chunk_size": settings.chunk_size,
             "chunk_overlap": settings.chunk_overlap,
             "chunks": len(chunk_map),

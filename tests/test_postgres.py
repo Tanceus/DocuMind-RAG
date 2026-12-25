@@ -23,7 +23,7 @@ from app.models.tables import Chunk, Document, User
 from app.services.document_service import ingest_document
 from app.services.embedding_service import HashingEmbedder
 from app.services.knowledge_base import KNOWLEDGE_BASE_USER_ID, replace_knowledge_base
-from app.services.retrieval_service import rank_chunks, search
+from app.services.retrieval_service import rank_chunks, retrieve, search
 from app.utils.errors import DocuMindError
 from eval.support.score import load_chunk_map
 from tests.pdf_util import build_simple_pdf
@@ -163,7 +163,7 @@ def test_migrations_keep_old_rows_and_can_be_undone(pg, embedder):
     connection = pg.connection()
     assert downgrade(connection, first)
     old_columns, old_rows = state()
-    assert {"title", "heading_path", "section_url"} <= new_columns - old_columns
+    assert {"title", "heading_path", "section_url", "search_vector"} <= new_columns - old_columns
     assert old_rows == rows
     assert downgrade(connection, first) == []
 
@@ -175,3 +175,27 @@ def test_migrations_keep_old_rows_and_can_be_undone(pg, embedder):
     assert "refund" in search(pg, user.id, vector, 4)[0].content
     with pytest.raises(ValueError, match="unknown migration"):
         downgrade(pg.connection(), "nope")
+
+
+def test_keyword_search_uses_the_index_and_stays_inside_one_account(pg, embedder):
+    ids = []
+    for name in ("one", "two"):
+        user = User(email=f"{name}@example.com", password_hash="x")
+        pg.add(user)
+        pg.commit()
+        ids.append(user.id)
+        ingest_document(pg, embedder, user.id, f"{name}.md", b"# Lifespan\n\nSet response_model in main.py for " + name.encode())
+    query = "how do I use `response_model` & main.py | ':*"
+    vector = embedder.embed([query])[0]
+    for mode in ("keyword", "hybrid"):
+        assert [hit.filename for hit in retrieve(pg, ids[0], query, vector, 10, mode)] == ["one.md"]
+    # The heading is searched too, and a question with only common words finds nothing.
+    assert retrieve(pg, ids[0], "lifespans", vector, 10, "keyword")[0].section_url == "one.md#lifespan"
+    assert retrieve(pg, ids[0], "what is the", vector, 10, "keyword") == []
+
+    pg.execute(text("SET LOCAL enable_seqscan = off"))
+    pg.execute(text("DROP INDEX ix_chunks_user_id"))
+    where = "user_id = :user AND search_vector @@ to_tsquery('english', 'lifespan')"
+    plan = "\n".join(pg.scalars(text(f"EXPLAIN SELECT id FROM chunks WHERE {where}"), {"user": ids[0]}))
+    pg.rollback()
+    assert "ix_chunks_search_vector" in plan

@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.tables import Conversation, Document, Message
-from app.services.retrieval_service import search
+from app.services.retrieval_service import retrieve
 from app.utils.errors import DocuMindError
 
 EXCERPT_CHARS = 240
@@ -31,6 +31,16 @@ def document_fingerprint(db: Session, user_id: str) -> str:
     return hashlib.sha256(raw.encode()).hexdigest()[:16]
 
 
+# Anything here can change an answer to the same question over the same documents.
+ANSWER_SETTINGS = ("embedding_backend", "embedding_model", "top_k", "retrieval_mode", "llm_provider", "llm_model")
+
+
+def settings_fingerprint(settings) -> str:
+    """Changes the cache key, so a new setting never returns an answer made with the old one."""
+    raw = "|".join(f"{name}={getattr(settings, name)}" for name in ANSWER_SETTINGS)
+    return hashlib.sha256(raw.encode()).hexdigest()[:8]
+
+
 class RagService:
     def __init__(self, embedder, llm, cache, settings):
         self.embedder = embedder
@@ -41,7 +51,7 @@ class RagService:
     def search(self, db: Session, user_id: str, query: str, top_k: int):
         self._validate_question(query)
         vector = self.embedder.embed([query])[0]
-        hits = search(db, user_id, vector, top_k)
+        hits = retrieve(db, user_id, query, vector, min(top_k, 20), self.settings.retrieval_mode)
         return [_public_source(hit) for hit in hits]
 
     def answer(self, db: Session, user_id: str, question: str, conversation_id: str | None):
@@ -49,7 +59,7 @@ class RagService:
         conversation = _owned_conversation(db, user_id, conversation_id) if conversation_id else None
         history = _recent_history(db, conversation.id) if conversation else []
         fingerprint = document_fingerprint(db, user_id)
-        key = rag_cache_key(user_id, fingerprint, question)
+        key = rag_cache_key(user_id, f"{fingerprint}:{settings_fingerprint(self.settings)}", question)
         cached = None if history else self.cache.get_json(key)
 
         if cached:
@@ -59,7 +69,7 @@ class RagService:
             from_cache = True
         else:
             vector = self.embedder.embed([question])[0]
-            hits = search(db, user_id, vector, self.settings.top_k)
+            hits = retrieve(db, user_id, question, vector, self.settings.top_k, self.settings.retrieval_mode)
             answer_text = self.llm.generate(question=question, hits=hits, history=history)
             sources = [_public_source(hit) for hit in hits]
             hit_count = len(hits)

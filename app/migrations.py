@@ -27,6 +27,22 @@ MIGRATIONS: list[tuple[str, list[str], list[str]]] = [
             "ALTER TABLE chunks DROP COLUMN IF EXISTS title",
         ],
     ),
+    (
+        "0002_chunk_search_vector",
+        [
+            # PostgreSQL fills this in for old and new rows. Splitting on punctuation
+            # makes "response_model" and "main.py" match the same way in both texts.
+            """ALTER TABLE chunks ADD COLUMN IF NOT EXISTS search_vector tsvector GENERATED ALWAYS AS (
+                setweight(to_tsvector('english', regexp_replace(coalesce(heading_path, ''), '[^[:alnum:]]+', ' ', 'g')), 'A')
+                || setweight(to_tsvector('english', regexp_replace(content, '[^[:alnum:]]+', ' ', 'g')), 'B')
+            ) STORED""",
+            "CREATE INDEX IF NOT EXISTS ix_chunks_search_vector ON chunks USING gin (search_vector)",
+        ],
+        [
+            "DROP INDEX IF EXISTS ix_chunks_search_vector",
+            "ALTER TABLE chunks DROP COLUMN IF EXISTS search_vector",
+        ],
+    ),
 ]
 
 

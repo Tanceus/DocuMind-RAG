@@ -1,4 +1,5 @@
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -28,6 +29,8 @@ class Settings(BaseSettings):
     # Split Markdown by heading. False uses the plain text chunks above for it too.
     markdown_chunking: bool = True
     top_k: int = 4
+    # "vector" compares meaning, "keyword" compares words, "hybrid" combines both rankings.
+    retrieval_mode: Literal["vector", "keyword", "hybrid"] = "vector"
     max_upload_bytes: int = 5 * 1024 * 1024
     max_query_chars: int = 2000
     max_chunks_per_document: int = 400
