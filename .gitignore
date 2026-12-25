@@ -16,3 +16,6 @@ htmlcov/
 *.pyc
 .DS_Store
 Thumbs.db
+
+# Downloaded FastAPI docs and raw GitHub posts
+data/

@@ -21,8 +21,10 @@ from app.database import Base
 from app.models.tables import Chunk, Document, User
 from app.services.document_service import ingest_document
 from app.services.embedding_service import HashingEmbedder
+from app.services.knowledge_base import KNOWLEDGE_BASE_USER_ID, replace_knowledge_base
 from app.services.retrieval_service import rank_chunks, search
 from app.utils.errors import DocuMindError
+from eval.support.score import load_chunk_map
 from tests.pdf_util import build_simple_pdf
 
 pytestmark = pytest.mark.integration
@@ -44,7 +46,8 @@ def pg():
         connection.execute(text(f'CREATE SCHEMA "{schema}"'))
     engine = create_engine(url, connect_args={"options": f"-csearch_path={schema},public"})
     try:
-        Base.metadata.create_all(engine)
+        # checkfirst would find existing tables in public and leave the temporary schema empty.
+        Base.metadata.create_all(engine, checkfirst=False)
         with sessionmaker(bind=engine, expire_on_commit=False)() as session:
             yield session
     finally:
@@ -125,3 +128,16 @@ def test_parallel_uploads_cannot_pass_the_document_limit(pg, embedder, monkeypat
 
     with ThreadPoolExecutor(2) as pool:
         assert sorted(pool.map(upload, ["a.txt", "b.txt"])) == [201, 409]
+
+
+def test_shared_pages_are_searchable_but_hidden_from_users(pg, embedder):
+    user = User(email="reader@example.com", password_hash="x")
+    pg.add(user)
+    pg.commit()
+    page = "# CORS { #cors }\n\nUse CORSMiddleware to allow a frontend origin."
+    assert replace_knowledge_base(pg, embedder, {"tutorial/cors.md": page}) == (1, 1)
+    assert replace_knowledge_base(pg, embedder, {"tutorial/cors.md": page}) == (1, 1)
+    vector = embedder.embed(["CORSMiddleware frontend origin"])[0]
+    assert [hit.filename for hit in search(pg, KNOWLEDGE_BASE_USER_ID, vector, 10)] == ["tutorial/cors.md"]
+    assert search(pg, user.id, vector, 10) == []
+    assert load_chunk_map(pg, {"tutorial/cors.md": page}) == {("tutorial/cors.md", 0): {"tutorial/cors.md#cors"}}
