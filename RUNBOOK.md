@@ -101,7 +101,7 @@ From the repository root, with the virtualenv Python:
 .\.venv\Scripts\python.exe -m pytest tests/test_chunking.py -q
 ```
 
-The full suite is 59 unit tests. Four more tests need PostgreSQL and run with `-m integration` (see [README](README.md#tests)).
+The full suite is 128 unit tests. Six more tests need PostgreSQL and run with `-m integration` (see [README](README.md#tests)).
 
 There is no frontend test script, no coverage config, and no formatter or linter.
 
@@ -187,7 +187,7 @@ docker compose down -v
 
 ## 10. Deployment
 
-Deployment is not currently configured.
+The app is not deployed. `docker-compose.prod.yml` and the [README](README.md#deploy) describe a production setup.
 
 GitHub Actions runs the tests and the frontend build (`.github/workflows/ci.yml`). There is no cloud target or production host. Docker Compose is for local use. Compose defaults to `APP_ENV=development` with a public `JWT_SECRET`. Before any shared deployment, set `APP_ENV=production` and a private `JWT_SECRET`; the API will not start in production mode with the public value.
 
