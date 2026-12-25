@@ -25,6 +25,8 @@ class Settings(BaseSettings):
 
     chunk_size: int = 500
     chunk_overlap: int = 80
+    # Split Markdown by heading. False uses the plain text chunks above for it too.
+    markdown_chunking: bool = True
     top_k: int = 4
     max_upload_bytes: int = 5 * 1024 * 1024
     max_query_chars: int = 2000

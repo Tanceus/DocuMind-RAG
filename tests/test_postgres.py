@@ -18,6 +18,7 @@ from sqlalchemy.orm import sessionmaker
 
 from app.config import get_settings
 from app.database import Base
+from app.migrations import MIGRATIONS, downgrade, upgrade
 from app.models.tables import Chunk, Document, User
 from app.services.document_service import ingest_document
 from app.services.embedding_service import HashingEmbedder
@@ -48,6 +49,8 @@ def pg():
     try:
         # checkfirst would find existing tables in public and leave the temporary schema empty.
         Base.metadata.create_all(engine, checkfirst=False)
+        with engine.begin() as connection:
+            upgrade(connection)
         with sessionmaker(bind=engine, expire_on_commit=False)() as session:
             yield session
     finally:
@@ -141,3 +144,34 @@ def test_shared_pages_are_searchable_but_hidden_from_users(pg, embedder):
     assert [hit.filename for hit in search(pg, KNOWLEDGE_BASE_USER_ID, vector, 10)] == ["tutorial/cors.md"]
     assert search(pg, user.id, vector, 10) == []
     assert load_chunk_map(pg, {"tutorial/cors.md": page}) == {("tutorial/cors.md", 0): {"tutorial/cors.md#cors"}}
+
+
+def test_migrations_keep_old_rows_and_can_be_undone(pg, embedder):
+    user = User(email="old@example.com", password_hash="x")
+    pg.add(user)
+    pg.commit()
+    ingest_document(pg, embedder, user.id, "handbook.txt", HANDBOOK)
+    first = MIGRATIONS[0][0]
+
+    def state():
+        columns = pg.execute(text("SELECT * FROM chunks LIMIT 0")).keys()
+        rows = pg.execute(text("SELECT content, embedding::text FROM chunks ORDER BY id")).all()
+        return set(columns), rows
+
+    new_columns, rows = state()
+    pg.commit()
+    connection = pg.connection()
+    assert downgrade(connection, first)
+    old_columns, old_rows = state()
+    assert {"title", "heading_path", "section_url"} <= new_columns - old_columns
+    assert old_rows == rows
+    assert downgrade(connection, first) == []
+
+    assert upgrade(connection) == [name for name, _, _ in MIGRATIONS]
+    assert upgrade(connection) == []
+    assert state() == (new_columns, rows)
+    pg.commit()
+    vector = embedder.embed(["refund window"])[0]
+    assert "refund" in search(pg, user.id, vector, 4)[0].content
+    with pytest.raises(ValueError, match="unknown migration"):
+        downgrade(pg.connection(), "nope")

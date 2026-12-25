@@ -92,6 +92,7 @@ def test_outcomes(expected, answered, correct, result):
 
 
 def test_a_question_is_scored_against_the_shared_pages(db):
+    # Works for both chunkers: sections are found from the text, not from stored headings.
     embedder = HashingEmbedder(384)
     replace_knowledge_base(db, embedder, {PAGE: TEXT})
     chunk_map = score.load_chunk_map(db, {PAGE: TEXT})
