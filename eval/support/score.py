@@ -5,6 +5,7 @@
 Needs the loaded knowledge base and the raw posts in data/. It calls the same
 search and answer code as the API, without HTTP, so the chat limits do not apply.
 The unseen set stays closed unless --final is given and the lock matches.
+--provisional also scores unreviewed development labels, and saves outside Git.
 
 Section hit: a retrieved chunk shares at least 100 characters with a correct section
 (or all of the chunk or section, if that is shorter).
@@ -29,11 +30,13 @@ from app.models.tables import Chunk
 from app.services.knowledge_base import KNOWLEDGE_BASE_USER_ID
 from app.services.llm_service import ABSTAIN_MESSAGE, ExtractiveLLM
 from app.services.retrieval_service import search
-from eval.support.corpus import SOURCE, load_pages, page_sections
+from eval.support.corpus import DATA, SOURCE, load_pages, page_sections
 from eval.support.questions import load_questions, load_raw, question_text, text_hash
 from eval.support.review import check_lock
 
 RESULTS_DIR = Path(__file__).with_name("results")
+PROVISIONAL_DIR = DATA / "provisional"  # Ignored by Git.
+PROVISIONAL_LABEL = "PROVISIONAL - labels not reviewed"
 REVIEWED = ("accepted", "fixed")
 DEPTH = 10
 MIN_OVERLAP = 100
@@ -89,7 +92,11 @@ def load_chunk_map(db, pages: dict[str, str]) -> dict[tuple[str, int], set[str]]
     }
 
 
-def select_questions(questions: list[dict], split: str, final: bool) -> list[dict]:
+def select_questions(questions: list[dict], split: str, final: bool, provisional: bool = False) -> list[dict]:
+    if provisional and (split != "dev" or final):
+        raise SystemExit("Provisional scoring is only for the development set.")
+    if provisional:
+        return [q for q in questions if q["split"] == "dev" and q["status"] != "rejected"]
     if split == "unseen":
         if not final:
             raise SystemExit("The unseen set is only for the final run in Stage 7.")
@@ -197,13 +204,15 @@ def main() -> None:
     parser.add_argument("--name", required=True, help="saved as eval/support/results/NAME.json")
     parser.add_argument("--split", choices=("dev", "unseen"), default="dev")
     parser.add_argument("--final", action="store_true", help="open the unseen set, once, in Stage 7")
+    parser.add_argument("--provisional", action="store_true", help="development only: include unreviewed labels")
     args = parser.parse_args()
 
-    target = RESULTS_DIR / f"{args.name}.json"
+    directory = PROVISIONAL_DIR if args.provisional else RESULTS_DIR
+    target = directory / f"{args.name}.json"
     if target.exists():
         raise SystemExit(f"{target.name} already exists. Choose another name.")
     questions = load_questions()
-    chosen = select_questions(questions, args.split, args.final)
+    chosen = select_questions(questions, args.split, args.final, args.provisional)
     raw = load_raw()
     changed = [q["id"] for q in chosen if q["id"] not in raw or text_hash(raw[q["id"]]) != q["text_hash"]]
     if changed:
@@ -223,6 +232,7 @@ def main() -> None:
             for q in chosen
         ]
     report = {
+        "labels": PROVISIONAL_LABEL if args.provisional else "reviewed",
         "name": args.name,
         "split": args.split,
         "docs_commit": SOURCE["commit"],
@@ -239,8 +249,9 @@ def main() -> None:
         "summary": summarize(cases),
         "cases": cases,
     }
-    RESULTS_DIR.mkdir(exist_ok=True)
+    directory.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(f"== {args.name}: {report['labels']} ==")
     print_summary(report["summary"])
 
 

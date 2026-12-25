@@ -133,6 +133,15 @@ def test_only_reviewed_questions_are_scored():
         score.select_questions(questions[1:3], "dev", False)
 
 
+def test_provisional_scoring_never_opens_the_unseen_set():
+    questions = [question(1, status="unreviewed"), question(2, status="rejected"), question(3, split="unseen")]
+    assert [q["id"] for q in score.select_questions(questions, "dev", False, provisional=True)] == ["discussion-1"]
+    for split, final in [("unseen", False), ("unseen", True), ("dev", True)]:
+        with pytest.raises(SystemExit, match="only for the development set"):
+            score.select_questions(questions, split, final, provisional=True)
+    assert "data" in score.PROVISIONAL_DIR.parts
+
+
 def test_the_unseen_set_needs_the_final_flag_and_an_unchanged_lock(tmp_path, monkeypatch):
     monkeypatch.setattr(review, "LOCK_PATH", tmp_path / "unseen.lock")
     questions = [question(1), question(2, split="unseen", status="unreviewed")]
