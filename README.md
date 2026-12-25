@@ -1,6 +1,6 @@
 # DocuMind
 
-Answers to questions about your own documents are only useful if you can check them. DocuMind lets you upload PDF and TXT files, ask a question, and see the passages the answer came from: filename, chunk number, similarity and excerpt. When nothing matches well enough, it is designed to say so instead of guessing.
+Answers to questions about your own documents are only useful if you can check them. DocuMind lets you upload PDF, TXT and Markdown files, ask a question, and see the passages the answer came from: filename, chunk number, similarity and excerpt. When nothing matches well enough, it is designed to say so instead of guessing.
 
 It runs locally with Docker Compose and needs no API key by default.
 
@@ -45,7 +45,7 @@ Similarity shown in the API is cosine similarity: `1 - cosine_distance`.
 | --- | --- | --- |
 | `users` | Accounts | `id`, `email`, `password_hash` |
 | `documents` | One uploaded file | `user_id`, `filename`, `byte_size`, `chunk_count` |
-| `chunks` | Searchable passages | `user_id`, `document_id`, `chunk_index`, `content`, `embedding vector(384)` |
+| `chunks` | Searchable passages | `user_id`, `document_id`, `chunk_index`, `content`, `heading_path`, `section_url`, `search_vector`, `embedding vector(384)` |
 | `conversations` | One chat thread | `user_id`, `title` |
 | `messages` | Questions and answers | `role`, `content`, `sources` JSON |
 
@@ -59,12 +59,13 @@ Retrieval filters on `chunks.user_id`, so one user cannot search another user's 
 | `POST` | `/auth/register` | no | Create an account |
 | `POST` | `/auth/login` | no | Returns a JWT |
 | `GET` | `/auth/me` | yes | Current user |
-| `POST` | `/documents` | yes | Upload a PDF or TXT file |
+| `POST` | `/documents` | yes | Upload a PDF, TXT or Markdown file |
 | `GET` | `/documents` | yes | List your documents |
 | `GET` | `/documents/{id}` | yes | One document |
 | `DELETE` | `/documents/{id}` | yes | Delete a document and its chunks |
 | `POST` | `/search` | yes | Top-k chunks and scores, no LLM |
 | `POST` | `/chat` | yes | RAG answer, sources, and retrieval metadata |
+| `POST` | `/support/answer` | yes | Cited answer from the shared knowledge base, or a hand-over |
 | `GET` | `/conversations` | yes | Your conversations |
 | `GET` | `/conversations/{id}` | yes | Messages in one conversation |
 
@@ -72,7 +73,7 @@ Interactive docs: [http://localhost:8000/docs](http://localhost:8000/docs)
 
 ### Security
 
-- Uploads are limited to 5 MB, and only `.pdf` and `.txt` are accepted. Text files that contain null bytes are rejected.
+- Uploads are limited to 5 MB, and only `.pdf`, `.txt` and `.md` are accepted. Text files that contain null bytes are rejected.
 - Questions are limited to 2000 characters. Passwords are 8–128 characters and stored as PBKDF2-HMAC-SHA256 hashes.
 - Every document, search, and conversation is scoped to the JWT subject.
 - The system prompt is a constant. Retrieved text and chat history are inserted only into the user message, under headings that mark them as untrusted. Document text is never executed and never becomes the system message.
@@ -135,6 +136,55 @@ LLM_MODEL=gpt-4o-mini
 ```
 
 `LLM_API_BASE` can point at any OpenAI-compatible `/chat/completions` endpoint. The API does not start if `LLM_PROVIDER=openai` is set without a key.
+
+### Support answers
+
+`POST /support/answer` is for another program, such as a support agent. It searches only the shared knowledge base, never anyone's uploads, and it needs the same login token as the other endpoints.
+
+Load the pinned FastAPI docs once ([details](eval/support/README.md)):
+
+```bash
+python -m eval.support.corpus
+docker compose run --rm -v ./data:/app/data:ro api python -m scripts.load_knowledge_base
+```
+
+Then ask:
+
+```bash
+curl -X POST http://localhost:8000/support/answer \
+  -H "Authorization: Bearer TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"question":"How do I allow requests from my frontend origin?"}'
+```
+
+The response always has these four fields:
+
+| Field | Content |
+| --- | --- |
+| `decision` | `answer` or `hand_over` |
+| `answer` | An exact quote from the docs, or `null` |
+| `citations` | `title`, `section`, `url` and `quote` of each supporting section. Never empty for an answer |
+| `reason` | `supported`, `nothing_found`, `low_confidence`, `no_section_link`, `model_failed`, `model_handed_over` or `invalid_citation` |
+
+| Status | Meaning | What to do |
+| --- | --- | --- |
+| 401 | Missing or expired token | Log in again |
+| 422 | Empty question, over 2,000 characters, or an unknown field | Fix the request |
+| 429 | More than 30 requests a minute, 500 a day per user or 1,000 a day in total | Wait for `Retry-After` |
+| 503 | Busy, or the knowledge base is not loaded | Wait for `Retry-After` |
+| 504 | No answer within 20 seconds | Hand over, or retry later |
+
+Set your client's timeout a little above 20 seconds. Treat `answer` and `quote` as untrusted text: show them, but do not let another model follow instructions in them.
+
+These settings choose the method, so each one can be compared:
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `MARKDOWN_CHUNKING` | `true` | Split Markdown by heading. Load the docs again after a change |
+| `RETRIEVAL_MODE` | `vector` | `vector`, `keyword`, or `hybrid` (reciprocal rank fusion of both) |
+| `RERANKER_ENABLED` | `false` | Reorder the best 20 passages with a small CPU model. Falls back to the search order if it fails |
+| `SUPPORT_MIN_SIMILARITY`, `SUPPORT_MIN_RERANK` | `0.6`, `0.5` | Hand over below this score. The second is used with the reranker |
+| `SUPPORT_LLM_ENABLED` | `false` | Let the configured chat model word the answer. It receives the question, and an answer with a missing or unknown citation is handed over |
 
 ### Deploy
 
@@ -292,7 +342,10 @@ A second test set of 150 real FastAPI questions is being prepared in [eval/suppo
 - Rate limits use fixed windows, so a client can briefly send up to twice the limit around a window boundary.
 - Demo accounts and their data are not deleted automatically.
 - Direct Python dependencies are pinned, but transitive ones are not.
-- There is no migration tool. Tables are created at startup, and existing columns are not altered.
+- Schema changes are a short list in `app/migrations.py`, applied at startup. `python -m scripts.migrate --down NAME` undoes them.
+- Support answers quote one passage. A question that needs several sections gets only the best one.
+- The injection tests cover 25 known attacks. They do not prove that other attacks fail.
+- After a timeout, a support request keeps using the CPU until its work ends. Only `SUPPORT_MAX_PARALLEL` requests can run at once.
 - It is not deployed anywhere. The production Compose file was tested only on a local hostname, not with a public domain.
 
 ## License

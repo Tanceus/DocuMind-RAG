@@ -1,9 +1,12 @@
 """Static checks on the Compose files. They do not start Docker."""
 
+import re
 from pathlib import Path
 
 import pytest
 import yaml
+
+from app.config import Settings
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -68,3 +71,15 @@ def test_production_env_example_has_no_secret_values():
     assert [values[name] for name in ("JWT_SECRET", "POSTGRES_PASSWORD", "LLM_API_KEY")] == ["", "", ""]
     text = (ROOT / PROD).read_text(encoding="utf-8")
     assert [name for name in values if f"${{{name}:" not in text] == []
+
+
+@pytest.mark.parametrize("name", ["docker-compose.yml", PROD])
+def test_search_settings_can_be_changed_and_match_the_code_defaults(name):
+    environment = _load(name)["services"]["api"]["environment"]
+    for field in (
+        "markdown_chunking", "retrieval_mode", "reranker_enabled", "support_min_similarity",
+        "support_min_rerank", "support_timeout_seconds", "support_llm_enabled",
+    ):
+        key = field.upper()
+        default = re.fullmatch(rf"\$\{{{key}:-(.+)\}}", environment[key])[1]
+        assert getattr(Settings(_env_file=None, **{field: default}), field) == Settings.model_fields[field].default

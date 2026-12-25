@@ -13,7 +13,7 @@ server {
     # Look the API up again after it restarts with a new address.
     resolver 127.0.0.11 valid=10s ipv6=off;
 
-    location ~ ^/(auth|documents|chat|conversations|search|health)(/|$) {
+    location ~ ^/(auth|documents|chat|conversations|search|support|health)(/|$) {
         set $api ${API_UPSTREAM};
         proxy_pass $api;
         proxy_set_header Host $host;
