@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.tables import Conversation, Document, Message
-from app.services.retrieval_service import retrieve
+from app.services.retrieval_service import find_chunks
 from app.utils.errors import DocuMindError
 
 EXCERPT_CHARS = 240
@@ -32,7 +32,11 @@ def document_fingerprint(db: Session, user_id: str) -> str:
 
 
 # Anything here can change an answer to the same question over the same documents.
-ANSWER_SETTINGS = ("embedding_backend", "embedding_model", "top_k", "retrieval_mode", "llm_provider", "llm_model")
+ANSWER_SETTINGS = (
+    "embedding_backend", "embedding_model", "top_k", "retrieval_mode",
+    "reranker_enabled", "reranker_model", "reranker_revision", "rerank_candidates",
+    "llm_provider", "llm_model",
+)
 
 
 def settings_fingerprint(settings) -> str:
@@ -42,16 +46,16 @@ def settings_fingerprint(settings) -> str:
 
 
 class RagService:
-    def __init__(self, embedder, llm, cache, settings):
+    def __init__(self, embedder, llm, cache, settings, reranker=None):
         self.embedder = embedder
         self.llm = llm
         self.cache = cache
         self.settings = settings
+        self.reranker = reranker
 
     def search(self, db: Session, user_id: str, query: str, top_k: int):
         self._validate_question(query)
-        vector = self.embedder.embed([query])[0]
-        hits = retrieve(db, user_id, query, vector, min(top_k, 20), self.settings.retrieval_mode)
+        hits = find_chunks(db, user_id, query, min(top_k, 20), self.embedder, self.settings, self.reranker)
         return [_public_source(hit) for hit in hits]
 
     def answer(self, db: Session, user_id: str, question: str, conversation_id: str | None):
@@ -68,8 +72,9 @@ class RagService:
             hit_count = cached["hit_count"]
             from_cache = True
         else:
-            vector = self.embedder.embed([question])[0]
-            hits = retrieve(db, user_id, question, vector, self.settings.top_k, self.settings.retrieval_mode)
+            hits = find_chunks(
+                db, user_id, question, self.settings.top_k, self.embedder, self.settings, self.reranker
+            )
             answer_text = self.llm.generate(question=question, hits=hits, history=history)
             sources = [_public_source(hit) for hit in hits]
             hit_count = len(hits)

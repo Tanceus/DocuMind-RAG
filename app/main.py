@@ -13,6 +13,7 @@ from app.services.embedding_service import build_embedder
 from app.services.llm_service import build_llm
 from app.services.rag_service import RagService
 from app.services.rate_limit import RateLimiter, parse_limit
+from app.services.rerank_service import build_reranker
 from app.utils.errors import DocuMindError, LimitError
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
@@ -24,15 +25,19 @@ async def lifespan(app: FastAPI):
     require_safe_jwt_secret(settings)
     embedder = build_embedder(settings)
     app.state.embedder = embedder
+    reranker = build_reranker(settings)
+    app.state.reranker = reranker
     app.state.cache = build_cache(settings)
     app.state.limiter = RateLimiter(app.state.cache)
     for scope in ("register", "login", "upload", "search", "chat"):
         parse_limit(getattr(settings, f"rate_limit_{scope}"))  # Fail at startup, not on a request.
-    app.state.rag = RagService(embedder, build_llm(settings), app.state.cache, settings)
+    app.state.rag = RagService(embedder, build_llm(settings), app.state.cache, settings, reranker)
     if settings.init_db_on_startup:
         init_db_with_retry()
     if settings.embedding_backend == "sentence_transformers":
         embedder.warmup()
+    if reranker:
+        reranker.warmup()
     yield
 
 

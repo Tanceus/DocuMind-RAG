@@ -23,6 +23,11 @@ class RetrievedChunk:
     title: str | None = None
     heading_path: str | None = None
     section_url: str | None = None
+    rerank_score: float | None = None  # 0 to 1. None if the reranker did not run.
+
+    @property
+    def embed_text(self) -> str:
+        return f"{self.heading_path}\n\n{self.content}" if self.heading_path else self.content
 
 
 def cosine_similarity(left: list[float], right: list[float]) -> float:
@@ -87,6 +92,15 @@ def retrieve(db: Session, user_id: str, query: str, embedding: list[float], k: i
         ]
         return reciprocal_rank_fusion(rankings)[:k]
     raise ValueError(f"unknown retrieval mode: {mode!r}")
+
+
+def find_chunks(db: Session, user_id: str, query: str, k: int, embedder, settings, reranker=None) -> list[RetrievedChunk]:
+    """The whole search: embed, retrieve and, if it is on, rerank."""
+    vector = embedder.embed([query])[0]
+    if reranker is None:
+        return retrieve(db, user_id, query, vector, k, settings.retrieval_mode)
+    hits = retrieve(db, user_id, query, vector, max(k, settings.rerank_candidates), settings.retrieval_mode)
+    return reranker.rerank(query, hits)[:k]
 
 
 def reciprocal_rank_fusion(rankings: list[list[RetrievedChunk]]) -> list[RetrievedChunk]:

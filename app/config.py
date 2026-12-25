@@ -31,6 +31,11 @@ class Settings(BaseSettings):
     top_k: int = 4
     # "vector" compares meaning, "keyword" compares words, "hybrid" combines both rankings.
     retrieval_mode: Literal["vector", "keyword", "hybrid"] = "vector"
+    # Reorder the best search results with a second, slower CPU model.
+    reranker_enabled: bool = False
+    reranker_model: str = "cross-encoder/ms-marco-MiniLM-L6-v2"
+    reranker_revision: str = "233902d25c440f23af6f7d6e94d2946bac0bee0a"
+    rerank_candidates: int = Field(default=20, ge=1, le=50)
     max_upload_bytes: int = 5 * 1024 * 1024
     max_query_chars: int = 2000
     max_chunks_per_document: int = 400

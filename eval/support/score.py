@@ -29,7 +29,8 @@ from app.config import get_settings
 from app.models.tables import Chunk
 from app.services.knowledge_base import KNOWLEDGE_BASE_USER_ID
 from app.services.llm_service import ABSTAIN_MESSAGE, ExtractiveLLM
-from app.services.retrieval_service import retrieve
+from app.services.retrieval_service import find_chunks
+from app.services.rerank_service import build_reranker
 from eval.support.corpus import DATA, SOURCE, load_pages, page_sections
 from eval.support.questions import load_questions, load_raw, question_text, text_hash
 from eval.support.review import check_lock
@@ -115,10 +116,9 @@ def outcome(expected: str, answered: bool, quote_is_correct: bool) -> str:
     return "answered_correctly" if quote_is_correct else "wrongly_answered"
 
 
-def score_question(db, question: dict, text: str, embedder, llm, settings, chunk_map: dict) -> dict:
+def score_question(db, question: dict, text: str, embedder, llm, settings, chunk_map: dict, reranker=None) -> dict:
     started = time.perf_counter()
-    vector = embedder.embed([text])[0]
-    hits = retrieve(db, KNOWLEDGE_BASE_USER_ID, text, vector, DEPTH, settings.retrieval_mode)
+    hits = find_chunks(db, KNOWLEDGE_BASE_USER_ID, text, DEPTH, embedder, settings, reranker)
     answer = llm.generate(text, hits[: settings.top_k], history=[])
     elapsed = (time.perf_counter() - started) * 1000
     correct = set(question["sections"])
@@ -132,6 +132,7 @@ def score_question(db, question: dict, text: str, embedder, llm, settings, chunk
         "first_correct_rank": rank,
         "outcome": outcome(question["expected"], answered, rank == 1),
         "top_score": round(hits[0].score, 4) if hits else None,
+        "top_rerank": round(hits[0].rerank_score, 4) if hits and hits[0].rerank_score is not None else None,
         "ms": round(elapsed, 1),
     }
 
@@ -220,14 +221,17 @@ def main() -> None:
 
     settings = get_settings()
     embedder = build_embedder(settings)
+    reranker = build_reranker(settings)
     llm = ExtractiveLLM()
     embedder.embed(["warm up"])
     with SessionLocal() as db:
         chunk_map = load_chunk_map(db, load_pages())
-        retrieve(db, KNOWLEDGE_BASE_USER_ID, "warm up", embedder.embed(["warm up"])[0], DEPTH, settings.retrieval_mode)
+        warm = find_chunks(db, KNOWLEDGE_BASE_USER_ID, "warm up", DEPTH, embedder, settings, reranker)
+        if reranker and warm[0].rerank_score is None:
+            raise SystemExit("The reranker did not run, so this would not measure it.")
         cases = [
             score_question(
-                db, q, question_text(raw[q["id"]]["title"], raw[q["id"]]["body"]), embedder, llm, settings, chunk_map
+                db, q, question_text(raw[q["id"]]["title"], raw[q["id"]]["body"]), embedder, llm, settings, chunk_map, reranker
             )
             for q in chosen
         ]
@@ -242,6 +246,7 @@ def main() -> None:
             "embedding": settings.embedding_backend,
             "markdown_chunking": settings.markdown_chunking,
             "retrieval_mode": settings.retrieval_mode,
+            "reranker": settings.reranker_model if reranker else None,
             "chunk_size": settings.chunk_size,
             "chunk_overlap": settings.chunk_overlap,
             "chunks": len(chunk_map),
